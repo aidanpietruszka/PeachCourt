@@ -5,6 +5,7 @@ import {
   IonPage,
   IonRefresher,
   IonRefresherContent,
+  IonToast,
   useIonRouter,
 } from "@ionic/react";
 import { doc, getDoc } from "firebase/firestore";
@@ -16,6 +17,7 @@ import { CheckinService, type ActiveCheckIn } from "../services/CheckinService";
 import { ErrorService } from "../services/ErrorService";
 import LiveErrorBanner from "../components/LiveErrorBanner";
 import { CROWD_RANGES, CROWD_RANGE_MINS, type RangeMin } from "../utils/crowdRange";
+import { playerMessage } from "../utils/playerMessage";
 import { formatStart } from "../utils/time";
 import type { MatchFormat, Sport } from "../types/types";
 import type { MyActivityGame } from "../services/MatchService";
@@ -103,6 +105,7 @@ const MyActivityPage: React.FC = () => {
   const [showUpdateSheet, setShowUpdateSheet] = useState(false);
   const [selectedCount, setSelectedCount] = useState<RangeMin>(1);
   const [isSaving, setIsSaving] = useState(false);
+  const [toastMessage, setToastMessage] = useState("");
 
   const { games, error: gamesError, retry: retryGames } =
     useMyActivityGames(uid);
@@ -158,7 +161,13 @@ const MyActivityPage: React.FC = () => {
       await CheckinService.updateCount(activeCheckin.courtId, selectedCount);
       setShowUpdateSheet(false);
     } catch (err: unknown) {
-      console.error("Unable to update count", err);
+      void ErrorService.logSaveFailed("update_count", err);
+      setToastMessage(
+        playerMessage(
+          "Couldn't update the count. Check your connection and try again.",
+          err,
+        ),
+      );
     } finally {
       setIsSaving(false);
     }
@@ -166,7 +175,13 @@ const MyActivityPage: React.FC = () => {
 
   const handleCheckOut = () => {
     void CheckinService.checkOut().catch((err: unknown) => {
-      console.error("Unable to check out", err);
+      void ErrorService.logSaveFailed("check_out", err);
+      setToastMessage(
+        playerMessage(
+          "Couldn't check out. Check your connection and try again.",
+          err,
+        ),
+      );
     });
   };
 
@@ -408,6 +423,12 @@ const MyActivityPage: React.FC = () => {
           </button>
         </div>
       </IonModal>
+      <IonToast
+        isOpen={toastMessage.length > 0}
+        message={toastMessage}
+        duration={4000}
+        onDidDismiss={() => setToastMessage("")}
+      />
     </IonPage>
   );
 };

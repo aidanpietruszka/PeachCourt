@@ -1,8 +1,10 @@
 import { useState } from "react";
 import { IonModal } from "@ionic/react";
 import { TeamService } from "../services/TeamService";
+import { ErrorService } from "../services/ErrorService";
 import { CROWD_RANGES } from "../utils/crowdRange";
 import { displayRange } from "../utils/crowdRange";
+import { playerMessage } from "../utils/playerMessage";
 import "./RealCountSheet.css";
 
 interface RealCountSheetProps {
@@ -20,18 +22,29 @@ const RealCountSheet: React.FC<RealCountSheetProps> = ({
 }) => {
   const [selected, setSelected] = useState<number | null>(null);
   const [isSaving, setIsSaving] = useState(false);
+  const [saveError, setSaveError] = useState("");
 
   const handleClose = () => {
     setSelected(null);
+    setSaveError("");
     onClose();
   };
 
   const handleSave = async () => {
     if (selected === null) return;
     setIsSaving(true);
+    setSaveError("");
     try {
       await TeamService.recordRealCount(courtId, selected, currentPlayerCount);
       handleClose();
+    } catch (error) {
+      void ErrorService.logSaveFailed("real_count", error);
+      setSaveError(
+        playerMessage(
+          "Couldn't save the real count. Check your connection and try again.",
+          error,
+        ),
+      );
     } finally {
       setIsSaving(false);
     }
@@ -65,6 +78,7 @@ const RealCountSheet: React.FC<RealCountSheetProps> = ({
             </button>
           ))}
         </div>
+        {saveError && <p className="real-count-sheet__error">{saveError}</p>}
         <button
           type="button"
           className="real-count-sheet__save"

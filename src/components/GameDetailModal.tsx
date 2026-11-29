@@ -13,6 +13,8 @@ import {
 } from "@ionic/react";
 import { useAuth } from "../hooks/useAuth";
 import { MatchService } from "../services/MatchService";
+import { ErrorService } from "../services/ErrorService";
+import { playerMessage } from "../utils/playerMessage";
 import type { Match, MatchFormat } from "../types/types";
 import { formatSkill, SPORT_LABEL } from "../utils/skill";
 import { formatInMinutes, formatStart } from "../utils/time";
@@ -74,8 +76,12 @@ const GameDetailModal: React.FC<GameDetailModalProps> = ({
       setToastMessage(`You left ${match.hostName}'s game.`);
       onClose();
     } catch (error) {
+      void ErrorService.logSaveFailed("leave_game", error);
       setToastMessage(
-        `Leaving failed: ${error instanceof Error ? error.message : "Please try again."}`,
+        playerMessage(
+          "Couldn't leave the game. Check your connection and try again.",
+          error,
+        ),
       );
     } finally {
       setIsBusy(false);
@@ -92,8 +98,12 @@ const GameDetailModal: React.FC<GameDetailModalProps> = ({
       );
       onClose();
     } catch (error) {
+      void ErrorService.logSaveFailed("leave_game", error);
       setToastMessage(
-        `Leaving failed: ${error instanceof Error ? error.message : "Please try again."}`,
+        playerMessage(
+          "Couldn't leave the game. Check your connection and try again.",
+          error,
+        ),
       );
     } finally {
       setIsBusy(false);
@@ -108,8 +118,12 @@ const GameDetailModal: React.FC<GameDetailModalProps> = ({
       setToastMessage("Game deleted.");
       onClose();
     } catch (error) {
+      void ErrorService.logSaveFailed("delete_game", error);
       setToastMessage(
-        `Delete failed: ${error instanceof Error ? error.message : "Please try again."}`,
+        playerMessage(
+          "Couldn't delete the game. Check your connection and try again.",
+          error,
+        ),
       );
     } finally {
       setIsBusy(false);
@@ -124,8 +138,12 @@ const GameDetailModal: React.FC<GameDetailModalProps> = ({
       setToastMessage(`${removeTarget.name} was removed.`);
       setRemoveTarget(null);
     } catch (error) {
+      void ErrorService.logSaveFailed("remove_player", error);
       setToastMessage(
-        `Remove failed: ${error instanceof Error ? error.message : "Please try again."}`,
+        playerMessage(
+          `Couldn't remove ${removeTarget.name}. Check your connection and try again.`,
+          error,
+        ),
       );
     } finally {
       setIsBusy(false);

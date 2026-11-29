@@ -70,6 +70,26 @@ export async function blockLiveData(denied: string[]) {
   );
 }
 
+export async function denyUserWrites() {
+  const allowed = APP_COLLECTIONS.filter((c) => c !== "users")
+    .concat("activeCheckins", "inPersonCounts", "events")
+    .map((c) => `    match /${c}/{doc} { allow read, write: if true; }`)
+    .join("\n");
+  await setFirestoreRules(
+    `rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+${allowed}
+    match /chats/{id} {
+      allow read, write: if true;
+      match /messages/{m} { allow read, write: if true; }
+    }
+    match /users/{doc} { allow read: if true; }
+  }
+}`,
+  );
+}
+
 export async function pullToRefresh(page: Page) {
   await page.evaluate(() => {
     const refresher = document.querySelector("ion-refresher");

@@ -36,7 +36,7 @@ export interface MyActivityGame {
 async function currentUid(): Promise<string> {
   await auth.authStateReady();
   if (!auth.currentUser) {
-    throw new Error("Sign in to use the match board.");
+    throw new Error("Sign in to see games.");
   }
   return auth.currentUser.uid;
 }
@@ -401,7 +401,7 @@ export const MatchService = {
 
       const match = snapshot.data() as Omit<Match, "id">;
       if (match.hostUid !== uid) {
-        throw new Error("You are not the host.");
+        throw new Error("Only the host can do this.");
       }
       if (match.startAt.toMillis() <= Date.now()) {
         throw new Error("This game has already started.");

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { completeRedirectSignIn, signInWithGoogle } from "./auth";
+import { authErrorMessage, completeRedirectSignIn, signInWithGoogle } from "./auth";
 
 const signInWithPopup = vi.fn().mockResolvedValue({ user: { uid: "u1" } });
 const signInWithRedirect = vi.fn().mockResolvedValue(undefined);
@@ -76,6 +76,32 @@ describe("signInWithGoogle sign-in mode", () => {
   });
 });
 
+describe("authErrorMessage Z11 fallbacks", () => {
+  it("U-301 a disabled sign-in method is never raw Firebase text", () => {
+    expect(authErrorMessage({ code: "auth/operation-not-allowed" })).toBe(
+      "This sign-in method isn't available right now.",
+    );
+  });
+
+  it("U-302 an unknown login error falls back to the login message", () => {
+    expect(authErrorMessage({ code: "auth/internal-error" })).toBe(
+      "Couldn't log in. Check your connection and try again.",
+    );
+    expect(authErrorMessage(new Error("boom"))).toBe(
+      "Couldn't log in. Check your connection and try again.",
+    );
+  });
+
+  it("U-303 an unknown signup error falls back to the create-account message", () => {
+    expect(authErrorMessage({ code: "auth/network-request-failed" }, "signup")).toBe(
+      "Couldn't create your account. Check your connection and try again.",
+    );
+    expect(authErrorMessage(undefined, "signup")).toBe(
+      "Couldn't create your account. Check your connection and try again.",
+    );
+  });
+});
+
 describe("completeRedirectSignIn", () => {
   beforeEach(() => {
     setEnv({ navigatorStandalone: true });
@@ -86,7 +112,7 @@ describe("completeRedirectSignIn", () => {
     const result = await completeRedirectSignIn();
     expect(logSignInFailed).toHaveBeenCalledTimes(1);
     expect(result.signedIn).toBe(false);
-    expect(result.error).toBe("Network error. Check your connection and try again.");
+    expect(result.error).toBe("Couldn't log in. Check your connection and try again.");
   });
 
   it("U-292 returns no error and does not sign in when there is no pending redirect", async () => {
