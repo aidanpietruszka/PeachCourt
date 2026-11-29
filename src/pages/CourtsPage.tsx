@@ -486,6 +486,9 @@ const CourtsPage: React.FC = () => {
                     Skip
                   </button>
                 </div>
+                <p className="auto-banner__privacy">
+                  Location isn't stored — only your distance from this court.
+                </p>
               </div>
             )}
 

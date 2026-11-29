@@ -47,6 +47,12 @@
   margin: 0;
 }
 
+.onboarding__privacy-note {
+  font-size: 13px;
+  color: var(--pc-green);
+  margin: 6px 0 0;
+}
+
 .onboarding__field {
   background: var(--ion-color-light);
   border-radius: 12px;
