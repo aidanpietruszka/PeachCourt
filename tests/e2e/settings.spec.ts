@@ -226,7 +226,9 @@ test("E2E-121 See what's stored opens info sheet with categories", async ({
   await page.getByText("See what's stored").click();
   await expect(page.getByText("What PeachCourt stores")).toBeVisible();
   await expect(page.getByText("Sports and skill levels")).toBeVisible();
-  await expect(page.getByText(/Games you have posted or joined/)).toBeVisible();
+  await expect(
+    page.getByText(/Games you posted or joined, and your chat messages/),
+  ).toBeVisible();
   await context.close();
 });
 

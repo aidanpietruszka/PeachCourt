@@ -484,6 +484,10 @@ const OnboardingPage: React.FC<Props> = ({ onComplete }) => {
             <p className="onboarding__subtitle">
               Find courts near you and check in automatically.
             </p>
+            <p className="onboarding__privacy-note">
+              We never store your location history — only your distance from the
+              court when you check in.
+            </p>
 
             <div className="onboarding__toggle-card">
               <div className="onboarding__toggle-row">

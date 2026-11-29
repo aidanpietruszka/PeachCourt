@@ -45,6 +45,7 @@ test("E2E-153 auto check-in banner appears after near-timer elapses", async ({
   const banner = page.locator(".auto-banner");
   await expect(banner).toContainText(COURTS.alpha.name);
   await expect(banner).toContainText("Checked in automatically");
+  await expect(banner).toContainText("Location isn't stored");
 
   const events = await loggedEvents("check_in");
   expect(events.length).toBeGreaterThanOrEqual(1);

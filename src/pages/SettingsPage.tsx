@@ -497,6 +497,9 @@ const SettingsPage: React.FC = () => {
           <IonContent>
             <div className="settings-sheet">
               <h2 className="settings-sheet__title">What PeachCourt stores</h2>
+              <p className="settings-sheet__subtitle">
+                Everything we keep about you. Never your location history.
+              </p>
               <ul className="settings-sheet__stored-list">
                 <li>
                   Your name ({profile
@@ -506,12 +509,15 @@ const SettingsPage: React.FC = () => {
                 </li>
                 <li>Sports and skill levels</li>
                 <li>Location and alert preferences</li>
-                <li>Games you have posted or joined</li>
-                <li>Check-in and court report history</li>
+                <li>Games you posted or joined, and your chat messages</li>
+                <li>
+                  Check-ins and court reports, with your distance from the court
+                </li>
+                <li>Alerts sent to you</li>
+                <li>App activity and error reports, to improve PeachCourt</li>
               </ul>
               <p className="settings-sheet__stored-note">
-                To remove all your data, use "Delete my account and data" on
-                this page.
+                Delete my account and data removes all of it.
               </p>
               <IonButton
                 expand="block"
