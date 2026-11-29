@@ -24,6 +24,7 @@ import { useMyGames } from "../hooks/useMyGames";
 import { MatchService, SPOTS_BY_FORMAT } from "../services/MatchService";
 import { UserService } from "../services/UserService";
 import { ErrorService } from "../services/ErrorService";
+import { playerMessage } from "../utils/playerMessage";
 import type {
   Court,
   Match,
@@ -231,9 +232,12 @@ const MatchBoard: React.FC<MatchBoardProps> = ({
       onClosePost();
       setToastMessage("Your game is posted.");
     } catch (error) {
-      console.error("Unable to post a game", error);
+      void ErrorService.logSaveFailed("post_game", error);
       setToastMessage(
-        `Posting failed: ${error instanceof Error ? error.message : "Please try again."}`,
+        playerMessage(
+          "Couldn't post your game. Check your connection and try again.",
+          error,
+        ),
       );
     } finally {
       setIsBusy(false);
@@ -257,9 +261,12 @@ const MatchBoard: React.FC<MatchBoardProps> = ({
         .toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
       setToastMessage(`You joined ${FORMAT_LABEL[match.format]} at ${time}`);
     } catch (error) {
-      console.error("Unable to join the game", error);
+      void ErrorService.logSaveFailed("join_game", error);
       setToastMessage(
-        `Joining failed: ${error instanceof Error ? error.message : "Please try again."}`,
+        playerMessage(
+          "Couldn't join the game. Check your connection and try again.",
+          error,
+        ),
       );
     } finally {
       setIsBusy(false);

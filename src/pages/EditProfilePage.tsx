@@ -14,6 +14,7 @@ import {
 } from "@ionic/react";
 import { useAuth } from "../hooks/useAuth";
 import { UserService, TENNIS_SKILL_LEVELS, PICKLEBALL_SKILL_LEVELS } from "../services/UserService";
+import { ErrorService } from "../services/ErrorService";
 import type { Sport, UserProfile } from "../types/types";
 import "./OnboardingPage.css";
 
@@ -121,8 +122,9 @@ const EditProfilePage: React.FC = () => {
       };
       await UserService.saveProfile(user!.uid, profile);
       ionRouter.goBack();
-    } catch {
-      setError("Could not save your profile. Please try again.");
+    } catch (error) {
+      void ErrorService.logSaveFailed("save_profile", error);
+      setError("Couldn't save your profile. Check your connection and try again.");
     } finally {
       setBusy(false);
     }

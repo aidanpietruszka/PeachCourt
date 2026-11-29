@@ -52,7 +52,14 @@ export async function logout() {
   await signOut(auth);
 }
 
-export function authErrorMessage(error: unknown): string {
+export function authErrorMessage(
+  error: unknown,
+  action: 'login' | 'signup' = 'login',
+): string {
+  const fallback =
+    action === 'signup'
+      ? "Couldn't create your account. Check your connection and try again."
+      : "Couldn't log in. Check your connection and try again.";
   const code = (error as AuthError)?.code ?? '';
   switch (code) {
     case 'auth/invalid-email':
@@ -70,13 +77,11 @@ export function authErrorMessage(error: unknown): string {
       return '';
     case 'auth/popup-blocked':
       return 'Your browser blocked the Google popup. Allow popups and try again.';
-    case 'auth/network-request-failed':
-      return 'Network error. Check your connection and try again.';
     case 'auth/too-many-requests':
       return 'Too many attempts. Wait a moment and try again.';
     case 'auth/operation-not-allowed':
-      return 'This sign-in method is not enabled in Firebase.';
+      return "This sign-in method isn't available right now.";
     default:
-      return 'Something went wrong. Please try again.';
+      return fallback;
   }
 }

@@ -7,11 +7,13 @@ import {
   IonList,
   IonPage,
   IonSpinner,
+  IonToast,
   useIonRouter,
 } from "@ionic/react";
 import { useAuth } from "../hooks/useAuth";
 import { logout } from "../services/auth";
 import { UserService } from "../services/UserService";
+import { ErrorService } from "../services/ErrorService";
 import type { UserProfile } from "../types/types";
 import { useAlerts } from "../hooks/useAlerts";
 import NotificationBell from "../components/NotificationBell";
@@ -32,6 +34,7 @@ const ProfilePage: React.FC = () => {
   const { user } = useAuth();
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
+  const [toastMessage, setToastMessage] = useState("");
   const { unreadCount } = useAlerts(user?.uid ?? null);
 
   useEffect(() => {
@@ -53,10 +56,13 @@ const ProfilePage: React.FC = () => {
 
   const handleLogout = async () => {
     try {
-      ionRouter.push("/login", "root", "replace");
       await logout();
+      ionRouter.push("/login", "root", "replace");
     } catch (error) {
-      console.error("Unable to log out", error);
+      void ErrorService.logSaveFailed("log_out", error);
+      setToastMessage(
+        "Couldn't log out. Check your connection and try again.",
+      );
     }
   };
 
@@ -142,6 +148,12 @@ const ProfilePage: React.FC = () => {
           </div>
         </div>
       </IonContent>
+      <IonToast
+        isOpen={toastMessage.length > 0}
+        message={toastMessage}
+        duration={4000}
+        onDidDismiss={() => setToastMessage("")}
+      />
     </IonPage>
   );
 };

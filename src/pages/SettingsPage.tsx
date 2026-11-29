@@ -10,6 +10,7 @@ import {
   IonPage,
   IonSpinner,
   IonTitle,
+  IonToast,
   IonToggle,
   IonToolbar,
   useIonRouter,
@@ -18,6 +19,7 @@ import { Geolocation } from "@capacitor/geolocation";
 import { useAuth } from "../hooks/useAuth";
 import { logout } from "../services/auth";
 import { UserService } from "../services/UserService";
+import { ErrorService } from "../services/ErrorService";
 import { MessagingService } from "../services/messaging";
 import { EventService } from "../services/EventService";
 import type { UserProfile } from "../types/types";
@@ -90,6 +92,7 @@ const SettingsPage: React.FC = () => {
   const [notifTab, setNotifTab] = useState<NotifTab>("home-screen");
   const [showDeleteAlert, setShowDeleteAlert] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [toastMessage, setToastMessage] = useState("");
 
   const isIPhone = /iPhone/.test(navigator.userAgent);
   const isStandalone =
@@ -128,10 +131,31 @@ const SettingsPage: React.FC = () => {
     void init();
   }, [user]);
 
-  const save = (updates: Parameters<typeof UserService.saveSettings>[1]) => {
-    if (!user) return;
+  const save = (
+    updates: Parameters<typeof UserService.saveSettings>[1],
+  ): Promise<boolean> => {
+    if (!user) return Promise.resolve(false);
+    const previous = profile;
     setProfile((prev) => (prev ? { ...prev, ...updates } : prev));
-    void UserService.saveSettings(user.uid, updates);
+    return UserService.saveSettings(user.uid, updates)
+      .then(() => true)
+      .catch((error: unknown) => {
+        void ErrorService.logSaveFailed("settings", error);
+        setToastMessage(
+          "Couldn't save your settings. Check your connection and try again.",
+        );
+        if (previous) {
+          setProfile((prev) => {
+            if (!prev) return prev;
+            const reverted = { ...prev } as unknown as Record<string, unknown>;
+            for (const key of Object.keys(updates)) {
+              reverted[key] = (previous as unknown as Record<string, unknown>)[key];
+            }
+            return reverted as unknown as UserProfile;
+          });
+        }
+        return false;
+      });
   };
 
   const logAutoCheckinChange = (
@@ -153,15 +177,16 @@ const SettingsPage: React.FC = () => {
     if (checked === from) {
       return;
     }
-    save({ autoCheckin: checked });
-    logAutoCheckinChange(from, checked, "user");
+    void save({ autoCheckin: checked }).then((ok) => {
+      if (ok) logAutoCheckinChange(from, checked, "user");
+    });
   };
 
   const switchLocationOff = () => {
-    if (profile?.autoCheckin) {
-      logAutoCheckinChange(true, false, "location_off");
-    }
-    save({ locationEnabled: false, autoCheckin: false });
+    const wasAuto = !!profile?.autoCheckin;
+    void save({ locationEnabled: false, autoCheckin: false }).then((ok) => {
+      if (ok && wasAuto) logAutoCheckinChange(true, false, "location_off");
+    });
   };
 
   const handleLocationToggle = async (checked: boolean) => {
@@ -207,7 +232,11 @@ const SettingsPage: React.FC = () => {
       await UserService.deleteAccount();
       await logout();
       ionRouter.push("/login", "root", "replace");
-    } catch {
+    } catch (error) {
+      void ErrorService.logSaveFailed("delete_account", error);
+      setToastMessage(
+        "Couldn't delete your account. Check your connection and try again.",
+      );
       setDeleting(false);
     }
   };
@@ -529,6 +558,12 @@ const SettingsPage: React.FC = () => {
           </IonContent>
         </IonModal>
       </IonContent>
+      <IonToast
+        isOpen={toastMessage.length > 0}
+        message={toastMessage}
+        duration={4000}
+        onDidDismiss={() => setToastMessage("")}
+      />
     </IonPage>
   );
 };

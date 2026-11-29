@@ -49,6 +49,7 @@ import {
 } from "../utils/geo";
 import { CROWD_RANGES, displayRange } from "../utils/crowdRange";
 import { consumeNotificationOpen, parseJoinSource } from "../utils/notifications";
+import { playerMessage } from "../utils/playerMessage";
 import "./CourtDetailPage.css";
 
 const CHECK_IN_MINUTES = 60;
@@ -303,9 +304,12 @@ const CourtDetailPage: React.FC = () => {
         );
       }
     } catch (error) {
-      console.error("Unable to check in", error);
+      void ErrorService.logSaveFailed("check_in", error);
       setToastMessage(
-        `Check-in failed: ${error instanceof Error ? error.message : "Please try again."}`,
+        playerMessage(
+          "Couldn't check in. Check your connection and try again.",
+          error,
+        ),
       );
     } finally {
       setIsBusy(false);
@@ -323,9 +327,12 @@ const CourtDetailPage: React.FC = () => {
       await CheckinService.updateCount(selectedCourt.id, playerCount);
       setToastMessage("Count updated.");
     } catch (error) {
-      console.error("Unable to update count", error);
+      void ErrorService.logSaveFailed("update_count", error);
       setToastMessage(
-        `Update failed: ${error instanceof Error ? error.message : "Please try again."}`,
+        playerMessage(
+          "Couldn't update the count. Check your connection and try again.",
+          error,
+        ),
       );
     } finally {
       setIsBusy(false);
@@ -343,9 +350,12 @@ const CourtDetailPage: React.FC = () => {
       await CheckinService.confirmStillHere(selectedCourt.id, playerCount);
       setToastMessage("Count updated.");
     } catch (error) {
-      console.error("Unable to confirm still here", error);
+      void ErrorService.logSaveFailed("update_count", error);
       setToastMessage(
-        `Update failed: ${error instanceof Error ? error.message : "Please try again."}`,
+        playerMessage(
+          "Couldn't update the count. Check your connection and try again.",
+          error,
+        ),
       );
     } finally {
       setIsBusy(false);
@@ -370,9 +380,12 @@ const CourtDetailPage: React.FC = () => {
       setConfirmation(null);
       setToastMessage("You are checked out.");
     } catch (error) {
-      console.error("Unable to check out", error);
+      void ErrorService.logSaveFailed("check_out", error);
       setToastMessage(
-        `Check-out failed: ${error instanceof Error ? error.message : "Please try again."}`,
+        playerMessage(
+          "Couldn't check out. Check your connection and try again.",
+          error,
+        ),
       );
     } finally {
       setIsBusy(false);

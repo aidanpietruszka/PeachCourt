@@ -4,6 +4,7 @@ import {
   IonPage,
   IonRefresher,
   IonRefresherContent,
+  IonToast,
   useIonRouter,
 } from "@ionic/react";
 import { useLocation, useParams } from "react-router-dom";
@@ -17,6 +18,7 @@ import { useVisualViewportHeight } from "../hooks/useVisualViewportHeight";
 import { ChatService } from "../services/ChatService";
 import { ErrorService } from "../services/ErrorService";
 import { EventService } from "../services/EventService";
+import { playerMessage } from "../utils/playerMessage";
 import LiveErrorBanner from "../components/LiveErrorBanner";
 import { consumeNotificationOpen, parseJoinSource } from "../utils/notifications";
 import type { Chat } from "../types/types";
@@ -54,6 +56,7 @@ const GameChatPage: React.FC = () => {
   const [senderName, setSenderName] = useState("");
   const [text, setText] = useState("");
   const [isSending, setIsSending] = useState(false);
+  const [sendError, setSendError] = useState("");
   const { messages, error: messagesError, retry: retryMessages } =
     useChatMessages(matchId ?? null);
   const chatDoc = useListenerError("game-chat");
@@ -115,7 +118,13 @@ const GameChatPage: React.FC = () => {
       await ChatService.sendMessage(matchId, text.trim(), uid, senderName);
       setText("");
     } catch (err) {
-      console.error("Unable to send message", err);
+      void ErrorService.logSaveFailed("send_message", err);
+      setSendError(
+        playerMessage(
+          "Couldn't send your message. Check your connection and try again.",
+          err,
+        ),
+      );
     } finally {
       setIsSending(false);
     }
@@ -258,6 +267,12 @@ const GameChatPage: React.FC = () => {
           </div>
         </div>
       </IonContent>
+      <IonToast
+        isOpen={sendError.length > 0}
+        message={sendError}
+        duration={4000}
+        onDidDismiss={() => setSendError("")}
+      />
     </IonPage>
   );
 };

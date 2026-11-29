@@ -33,7 +33,7 @@ const SignUpPage: React.FC = () => {
       await action();
       ionRouter.push('/onboarding', 'root', 'replace');
     } catch (e) {
-      const message = authErrorMessage(e);
+      const message = authErrorMessage(e, 'signup');
       setError(message);
       if (message) {
         void ErrorService.logSignInFailed(e);

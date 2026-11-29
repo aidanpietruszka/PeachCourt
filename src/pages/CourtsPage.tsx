@@ -45,6 +45,7 @@ import {
 import { MessagingService } from "../services/messaging";
 import { formatDistance } from "../utils/geo";
 import { CROWD_RANGES, displayRange } from "../utils/crowdRange";
+import { playerMessage } from "../utils/playerMessage";
 import { distanceBetweenMeters } from "../utils/geo";
 import { EventService } from "../services/EventService";
 import { useFlags } from "../hooks/useFlags";
@@ -304,7 +305,13 @@ const CourtsPage: React.FC = () => {
       dismissAutoBanner();
       if (!cid) return;
       void CheckinService.updateCount(cid, playerCount).catch((error: unknown) => {
-        console.error("Unable to update count from banner", error);
+        void ErrorService.logSaveFailed("update_count", error);
+        setToastMessage(
+          playerMessage(
+            "Couldn't update the count. Check your connection and try again.",
+            error,
+          ),
+        );
       });
       void EventService.recordConfirmYes(cid).catch(() => null);
     },
@@ -315,7 +322,13 @@ const CourtsPage: React.FC = () => {
     const cid = autoBannerCourtId;
     dismissAutoBanner();
     void CheckinService.checkOut().catch((error: unknown) => {
-      console.error("Wrong court check-out failed", error);
+      void ErrorService.logSaveFailed("check_out", error);
+      setToastMessage(
+        playerMessage(
+          "Couldn't check out. Check your connection and try again.",
+          error,
+        ),
+      );
     });
     if (cid) void EventService.recordConfirmNo(cid).catch(() => null);
   }, [autoBannerCourtId, dismissAutoBanner]);
@@ -349,9 +362,12 @@ const CourtsPage: React.FC = () => {
       await CheckinService.checkOut();
       setToastMessage("You are checked out.");
     } catch (error) {
-      console.error("Unable to check out", error);
+      void ErrorService.logSaveFailed("check_out", error);
       setToastMessage(
-        `Check-out failed: ${error instanceof Error ? error.message : "Please try again."}`,
+        playerMessage(
+          "Couldn't check out. Check your connection and try again.",
+          error,
+        ),
       );
     } finally {
       setIsBusy(false);
@@ -360,11 +376,13 @@ const CourtsPage: React.FC = () => {
 
   const handleLogout = async () => {
     try {
-      ionRouter.push("/login", "root", "replace");
       await logout();
+      ionRouter.push("/login", "root", "replace");
     } catch (error) {
-      console.error("Unable to log out", error);
-      setToastMessage("Log out failed. Please try again.");
+      void ErrorService.logSaveFailed("log_out", error);
+      setToastMessage(
+        "Couldn't log out. Check your connection and try again.",
+      );
     }
   };
 
