@@ -50,11 +50,8 @@ export interface Participant {
   id: string;
   signedUpAt: number | null;
   method: string;
-  /** A/B group from users/{uid}.checkinVariant ("auto_on" or "auto_off"). */
   variant?: string | null;
-  /** users/{uid}.locationEnabled right now. */
   locationEnabled?: boolean | null;
-  /** users/{uid}.autoCheckin right now. */
   autoCheckin?: boolean | null;
 }
 
@@ -125,9 +122,6 @@ function named(events: ExportEvent[], eventName: string): ExportEvent[] {
   return events.filter((event) => event.eventName === eventName);
 }
 
-/** Changes of the automatic check-in setting (SAC-50). "user" changes are
- *  the player flipping the toggle; "location_off" changes happen because the
- *  player turned location off, which switches auto check-in off too. */
 function autoChanges(
   events: ExportEvent[],
   cause: "user" | "location_off",
@@ -538,7 +532,7 @@ export function summarize(
   );
 
   const notificationsSent = named(events, "notification_sent").length;
-  const notificationsOpened = named(events, "notification_opened").length;
+  const notificationsOpened = named(events, "notification_opened").filter((event) => event.source === "push" || event.source == null).length;
   add(
     "Notification-driven joins (Q4)",
     "Notifications sent",

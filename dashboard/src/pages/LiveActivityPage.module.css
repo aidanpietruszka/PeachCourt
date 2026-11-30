@@ -1,0 +1,24 @@
+.main { flex: 1; min-width: 0; padding: 28px 32px; background: #f5f5f6; color: #171717; }
+.main h2 { margin: 0; font-size: 28px; }
+.subtitle { margin: 5px 0 16px; color: #62646b; font-size: 14px; }
+.attention { display: block; border-radius: 12px; padding: 10px 14px; background: #faf1de; color: #57401b; text-decoration: none; font-size: 14px; }
+.attention strong { margin-right: 8px; color: #845000; }
+.metrics { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; margin: 16px 0; }
+.card, .panel { background: #fff; border: 1px solid #e1e2e6; border-radius: 16px; padding: 16px; }
+.card h3, .card p { margin: 0; color: #62646b; font-size: 13px; font-weight: 400; }
+.card strong { display: block; margin: 5px 0; font-size: 26px; }
+.content { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start; }
+.panel h3 { margin: 0 0 10px; font-size: 16px; }
+.panel { min-width: 0; overflow-x: auto; }
+.tables { display: grid; gap: 14px; }
+.panel table { width: 100%; border-collapse: collapse; font-size: 13px; text-align: left; }
+.panel th, .panel td { padding: 7px 9px; border-bottom: 1px solid #ededf0; }
+.panel th { background: #f1f1f4; color: #535764; }
+.map { height: 540px; border-radius: 10px; background: #e5eee8; }
+.pin { padding: 0; border: 0; background: transparent; box-shadow: none; }
+.pin button { border: 0; border-radius: 20px; padding: 5px 9px; background: #087a65; color: #fff; cursor: pointer; white-space: nowrap; transform: translate(-50%, -100%); }
+.pin button[aria-pressed="true"] { background: #1f2a44; outline: 2px solid #fff; }
+@media (max-width: 1100px) {
+  .content { grid-template-columns: 1fr; }
+  .metrics { grid-template-columns: repeat(auto-fit, minmax(115px, 1fr)); }
+}

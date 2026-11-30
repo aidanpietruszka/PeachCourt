@@ -94,11 +94,11 @@ export const EventService = {
     await logEvent("confirm_no", { courtId });
   },
 
-  async recordNotificationOpened(courtId: string): Promise<void> {
+  async recordNotificationOpened(courtId: string, source: "push" | "banner" | "inbox" = "push", alertId?: string): Promise<void> {
     if (!(await signedInUid())) {
       return;
     }
-    await logEvent("notification_opened", { source: "push", courtId });
+    await logEvent("notification_opened", { source, courtId, ...(alertId ? { alertId } : {}) });
   },
 
   async recordPermission(

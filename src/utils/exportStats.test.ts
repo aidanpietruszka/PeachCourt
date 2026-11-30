@@ -324,7 +324,6 @@ describe("auto check-in test (SAC-50)", () => {
     expect(
       stat(rows, "Testers in the test who allowed location (compared)"),
     ).toEqual({ value: 3, n: 4 });
-    // P04 (location off) and P05 (no variant) never count toward any group.
     expect(stat(rows, "Default off: testers who allowed location").value).toBe(1);
     expect(stat(rows, "Default off: turned off to on (times)").value).toBe(1);
   });
@@ -445,6 +444,7 @@ describe("Q4 notification-driven joins", () => {
       event("P02", "notification_sent", { matchId: "m3", alertType: "new_message" }),
       event("P01", "notification_opened", { courtId: "c1", source: "push" }),
       event("P02", "notification_opened", { courtId: "c2", source: "push" }),
+      event("P02", "notification_opened", { courtId: "c2", source: "inbox" }),
     ];
     const rows = summarize(testers(2), events, {});
     expect(stat(rows, "Notifications sent")).toEqual({ value: 3, n: 3 });

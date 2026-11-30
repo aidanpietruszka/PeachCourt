@@ -106,6 +106,7 @@ function saveDetailsExpanded(value: boolean) {
 const CourtDetailPage: React.FC = () => {
   const { courtId } = useParams<{ courtId: string }>();
   const location = useLocation();
+  const alertId = new URLSearchParams(location.search).get("alertId") ?? undefined;
   const joinSource = parseJoinSource(
     new URLSearchParams(location.search).get("src"),
   );
@@ -226,13 +227,13 @@ const CourtDetailPage: React.FC = () => {
     if (!courtId || !uid || joinSource !== "push") {
       return;
     }
-    if (!consumeNotificationOpen(`court:${courtId}`)) {
+    if (!consumeNotificationOpen(alertId ? `alert:${alertId}` : `court:${courtId}`)) {
       return;
     }
-    EventService.recordNotificationOpened(courtId).catch((error: unknown) =>
+    EventService.recordNotificationOpened(courtId, "push", alertId).catch((error: unknown) =>
       console.error("Unable to log notification open", error),
     );
-  }, [courtId, uid, joinSource]);
+  }, [courtId, uid, joinSource, alertId]);
 
   useEffect(() => {
     if (!courtLoaded || !hasReport || sessionFlag(TRUST_PROMPT_KEY)) {

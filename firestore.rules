@@ -360,7 +360,7 @@ service cloud.firestore {
           )
           || (
             request.resource.data.eventName == 'notification_opened'
-            && request.resource.data.source == 'push'
+            && request.resource.data.source in ['push', 'banner', 'inbox']
             && request.resource.data.courtId is string
           )
           || (

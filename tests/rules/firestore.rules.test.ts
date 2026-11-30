@@ -870,6 +870,8 @@ describe("events", () => {
       },
     ],
     ["notification_opened", { source: "push", courtId: "court-1" }],
+    ["notification_opened", { source: "banner", courtId: "court-1" }],
+    ["notification_opened", { source: "inbox", courtId: "court-1" }],
     ["trust_rating", { courtId: "court-1", rating: 4, liveCount: 2 }],
     ["trust_skipped", { courtId: "court-1", liveCount: 2 }],
     ["court_viewed", { courtId: "court-1", reportedCount: 3 }],
@@ -1064,7 +1066,7 @@ describe("events", () => {
     await assertFails(
       addDoc(
         collection(db, "events"),
-        eventData("alice", "notification_opened", { source: "banner", courtId: "court-1" }),
+        eventData("alice", "notification_opened", { source: "other", courtId: "court-1" }),
       ),
     );
     await assertFails(

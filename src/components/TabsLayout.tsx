@@ -1,3 +1,5 @@
+import { ErrorService } from "../services/ErrorService";
+import { EventService } from "../services/EventService";
 import { useEffect, useRef, useState } from "react";
 import "./TabsLayout.css";
 import {
@@ -7,6 +9,7 @@ import {
   IonTabs,
   IonLabel,
   useIonRouter,
+  useIonToast,
 } from "@ionic/react";
 import { Route } from "react-router-dom";
 import {
@@ -31,6 +34,7 @@ import { alertTitle as alertBannerTitle, alertBody as alertBannerBody } from "..
 
 const TabsLayout: React.FC = () => {
   const ionRouter = useIonRouter();
+  const [presentToast] = useIonToast();
   const { user } = useAuth();
   const flags = useFlags();
   const { alerts } = useAlerts(user?.uid ?? null);
@@ -60,6 +64,13 @@ const TabsLayout: React.FC = () => {
 
   const handleBannerView = () => {
     if (!bannerAlert) return;
+    void EventService.recordNotificationOpened(bannerAlert.gameCourtId ?? "", "banner", bannerAlert.id).catch((error: unknown) => {
+      void ErrorService.logSaveFailed("notification_opened", error);
+      void presentToast({
+        message: "Couldn't save notification activity. Check your connection and try again.",
+        duration: 4000,
+      });
+    });
     void AlertService.markRead(bannerAlert.id).catch((err: unknown) => {
       console.error("Unable to mark alert read", err);
     });

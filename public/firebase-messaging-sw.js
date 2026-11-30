@@ -20,13 +20,13 @@ const messaging = firebase.messaging();
 function targetUrl(data) {
   if (!data) return "/courts";
   if (data.type === "new_message" && data.gameId) {
-    return "/chats/" + data.gameId + "?src=push";
+    return "/chats/" + data.gameId + "?src=push" + (data.alertId ? "&alertId=" + encodeURIComponent(data.alertId) : "");
   }
   if (data.gameCourtId) {
-    return "/courts/" + data.gameCourtId + "?src=push";
+    return "/courts/" + data.gameCourtId + "?src=push" + (data.alertId ? "&alertId=" + encodeURIComponent(data.alertId) : "");
   }
   if (data.gameId) {
-    return "/courts/" + data.gameId + "?src=push";
+    return "/courts/" + data.gameId + "?src=push" + (data.alertId ? "&alertId=" + encodeURIComponent(data.alertId) : "");
   }
   return "/courts";
 }
