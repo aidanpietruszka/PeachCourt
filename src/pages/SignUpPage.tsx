@@ -130,7 +130,7 @@ const SignUpPage: React.FC = () => {
             disabled={busy}
             onClick={() => run(signInWithGoogle)}
           >
-            Sign up with Google
+            Continue with Google
           </IonButton>
 
           <div className="auth-switch">

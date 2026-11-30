@@ -27,45 +27,7 @@ import { useChatList } from "../hooks/useChatList";
 import { AlertService, type Alert } from "../services/AlertService";
 import type { Timestamp } from "firebase/firestore";
 
-function alertBannerTitle(a: Alert): string {
-  switch (a.type) {
-    case "new_game":
-      return `New ${a.gameFormat ?? "game"} at ${a.gameCourtName ?? "a court"}`;
-    case "game_reminder":
-      return "Starts in 1 hour";
-    case "new_message":
-      return `${a.actorName ?? "Someone"} sent a message`;
-    case "player_joined":
-      return `${a.actorName ?? "Someone"} joined your game`;
-    case "player_left":
-      return `${a.actorName ?? "Someone"} left your game`;
-    case "player_removed":
-      return "You were removed from a game";
-    case "host_transferred":
-      return "You're the new host";
-    case "game_deleted":
-      return `${a.actorName ?? "Host"} cancelled the game`;
-  }
-}
-
-function alertBannerBody(a: Alert): string {
-  const sport = a.gameSport ?? "";
-  const venue = a.gameCourtName ?? "";
-  const fmt = a.gameFormat ?? "";
-  switch (a.type) {
-    case "new_game": {
-      const parts = [
-        sport.charAt(0).toUpperCase() + sport.slice(1),
-        a.spotsOpen != null ? `${a.spotsOpen} spots open` : "",
-      ].filter(Boolean);
-      return parts.join(" · ");
-    }
-    case "new_message":
-      return `${fmt.charAt(0).toUpperCase() + fmt.slice(1)} at ${venue}`.trim();
-    default:
-      return `${fmt.charAt(0).toUpperCase() + fmt.slice(1)} at ${venue}`.trim();
-  }
-}
+import { alertTitle as alertBannerTitle, alertBody as alertBannerBody } from "../utils/alertText";
 
 const TabsLayout: React.FC = () => {
   const ionRouter = useIonRouter();

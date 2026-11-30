@@ -29,56 +29,7 @@ function formatAlertTime(createdAt: Timestamp | undefined, now: Date): string {
   return d.toLocaleDateString([], { month: "short", day: "numeric" });
 }
 
-function alertTitle(a: Alert): string {
-  switch (a.type) {
-    case "new_game":
-      return `New ${a.gameFormat ?? "game"} at ${a.gameCourtName ?? "a court"}`;
-    case "game_reminder":
-      return "Starts in 1 hour";
-    case "new_message":
-      return `${a.actorName ?? "Someone"} sent a message`;
-    case "player_joined":
-      return `${a.actorName ?? "Someone"} joined your game`;
-    case "player_left":
-      return `${a.actorName ?? "Someone"} left your game`;
-    case "player_removed":
-      return "You were removed from a game";
-    case "host_transferred":
-      return "You're the new host";
-    case "game_deleted":
-      return `${a.actorName ?? "Host"} cancelled the game`;
-  }
-}
-
-function alertBody(a: Alert): string {
-  const sport = a.gameSport
-    ? a.gameSport.charAt(0).toUpperCase() + a.gameSport.slice(1)
-    : "";
-  const venue = a.gameCourtName ?? "";
-  const fmt = a.gameFormat
-    ? a.gameFormat.charAt(0).toUpperCase() + a.gameFormat.slice(1)
-    : "";
-  switch (a.type) {
-    case "new_game": {
-      const parts = [sport, a.spotsOpen != null ? `${a.spotsOpen} spots open` : ""].filter(Boolean);
-      return parts.join(" · ");
-    }
-    case "game_reminder":
-      return `${fmt} at ${venue}`;
-    case "new_message":
-      return `${fmt} at ${venue}`;
-    case "player_joined":
-      return `${fmt} at ${venue}`;
-    case "player_left":
-      return `${fmt} at ${venue}`;
-    case "player_removed":
-      return `${a.actorName ?? "Host"}'s ${fmt.toLowerCase()} at ${venue}`;
-    case "host_transferred":
-      return `${fmt} at ${venue}`;
-    case "game_deleted":
-      return `${fmt} at ${venue}`;
-  }
-}
+import { alertTitle, alertBody } from "../utils/alertText";
 
 type IconConfig = { bg: string; color: string; symbol: string };
 

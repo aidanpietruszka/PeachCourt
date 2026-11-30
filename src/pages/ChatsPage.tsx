@@ -110,7 +110,7 @@ const ChatsPage: React.FC = () => {
               <p className="chats-empty__title">No chats right now</p>
               <p className="chats-empty__body">
                 Join or post a game and its chat shows up here. Chats are
-                deleted 1 hour after the game starts.
+                deleted 1 hour after the game ends.
               </p>
               <button
                 type="button"

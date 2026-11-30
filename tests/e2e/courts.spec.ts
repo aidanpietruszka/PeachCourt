@@ -209,6 +209,19 @@ test("E2E-85 Directions action sheet shows all options and dismisses", async ({
   await context.close();
 });
 
+test("E2E-277 Copy address button shows 'Address copied.' toast", async ({
+  browser,
+}) => {
+  const { context, page } = await newUser(browser, "Sam");
+  await openCourt(page, COURTS.alpha.name);
+  await page.locator(".court-directions-btn").click();
+  await page.getByRole("button", { name: "Copy address" }).click();
+  await expect(page.locator("ion-toast").filter({ hasText: "Address copied." })).toBeVisible({
+    timeout: 5_000,
+  });
+  await context.close();
+});
+
 test("E2E-79 search by name shows matching courts and results count", async ({
   browser,
 }) => {

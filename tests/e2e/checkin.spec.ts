@@ -81,7 +81,7 @@ test("E2E-12 check out from the confirmation screen and from the courts bar", as
   await checkIn(page, 2);
   await ionButton(page.locator("ion-modal"), "Check out").click();
   await dismissFeedbackIfShown(page);
-  await expect(visibleText(page, "You are checked out.")).toBeVisible();
+  await expect(visibleText(page, "You're checked out.")).toBeVisible();
   await expect(liveCard(page)).toContainText("0 checked in");
 
   await checkIn(page, 2);

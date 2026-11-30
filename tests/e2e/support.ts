@@ -702,7 +702,6 @@ export async function seedAlert(
       ...overrides,
     }).map(([key, value]) => {
       if (
-        key === "createdAt" &&
         typeof value === "object" &&
         value !== null &&
         "timestampValue" in value
@@ -822,10 +821,8 @@ export async function signInWithGoogle(
   const email =
     options.email ??
     `google-${Date.now()}-${Math.floor(Math.random() * 1e6)}@gmail.com`;
-  const buttonName =
-    options.onPage === "signup" ? "Sign up with Google" : "Continue with Google";
   const popupPromise = page.context().waitForEvent("page");
-  await page.getByRole("button", { name: buttonName }).click();
+  await page.getByRole("button", { name: "Continue with Google" }).click();
   const popup = await popupPromise;
   await popup.waitForLoadState("domcontentloaded");
   const addAccount = popup.getByRole("button", { name: "Add new account" });

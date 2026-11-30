@@ -93,7 +93,7 @@ test("E2E-251 chat messages alert off stops the message alert, on delivers it", 
   await expect.poll(() => messageAlertsFor(playerUid), { timeout: 15_000 }).toBe(1);
 
   await player.page.goto("/notifications");
-  await expect(player.page.getByText(/sent a message/)).toHaveCount(1);
+  await expect(player.page.getByText(/Ana in /)).toHaveCount(1);
 
   await host.context.close();
   await player.context.close();

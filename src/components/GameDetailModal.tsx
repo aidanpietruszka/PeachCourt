@@ -15,6 +15,7 @@ import { useAuth } from "../hooks/useAuth";
 import { MatchService } from "../services/MatchService";
 import { ErrorService } from "../services/ErrorService";
 import { playerMessage } from "../utils/playerMessage";
+import { joinNames } from "../utils/joinNames";
 import type { Match, MatchFormat } from "../types/types";
 import { formatSkill, SPORT_LABEL } from "../utils/skill";
 import { formatInMinutes, formatStart } from "../utils/time";
@@ -162,9 +163,9 @@ const GameDetailModal: React.FC<GameDetailModalProps> = ({
   const alertHeader = (): string => {
     switch (confirmType) {
       case "leave_player": return "Leave this game?";
-      case "leave_host_handoff": return "Leave and hand off?";
-      case "leave_host_alone": return "Leave and cancel?";
-      case "delete": return "Delete this game?";
+      case "leave_host_handoff": return "Leave and hand off hosting?";
+      case "leave_host_alone": return "Leave and delete this game?";
+      case "delete": return "Delete this game for everyone?";
       case "remove_player": return `Remove ${removeTarget?.name ?? "player"}?`;
       default: return "";
     }
@@ -174,17 +175,21 @@ const GameDetailModal: React.FC<GameDetailModalProps> = ({
     if (!match) return "";
     switch (confirmType) {
       case "leave_player":
-        return "Your spot opens up for someone else.";
-      case "leave_host_handoff":
-        return `${match.playerNames[0]} will become the host.`;
+        return "Your spot opens up for someone else and you'll leave the game chat.";
+      case "leave_host_handoff": {
+        const newHost = match.playerNames[0];
+        const staying = [...match.playerNames.slice(1), match.playerNames[0]];
+        const stayVerb = staying.length === 1 ? "stays" : "stay";
+        return `${newHost} joined next, so ${newHost} becomes the host. ${joinNames(staying)} ${stayVerb} in the game.`;
+      }
       case "leave_host_alone":
-        return "You're the only player. The game will be deleted.";
+        return "No one else has joined, so leaving deletes the game.";
       case "delete":
-        return match.playerUids.length > 0
-          ? `All ${match.playerUids.length} player${match.playerUids.length === 1 ? "" : "s"} will be notified.`
+        return match.playerNames.length > 0
+          ? `${joinNames(match.playerNames)} will be removed and notified. The game chat closes.`
           : "This will permanently remove the game.";
       case "remove_player":
-        return `${removeTarget?.name ?? "This player"} will be notified and won't be able to rejoin.`;
+        return `${removeTarget?.name ?? "This player"} will be removed from this game and its chat, and can't rejoin.`;
       default:
         return "";
     }
@@ -200,23 +205,23 @@ const GameDetailModal: React.FC<GameDetailModalProps> = ({
       case "leave_host_handoff":
         return [
           { text: "Stay", role: "cancel" },
-          { text: "Leave and hand off", handler: () => void handleHostLeave() },
+          { text: "Leave game", handler: () => void handleHostLeave() },
         ];
       case "leave_host_alone":
         return [
-          { text: "Stay", role: "cancel" },
-          { text: "Cancel game", role: "destructive", handler: () => void handleHostLeave() },
+          { text: "Keep game", role: "cancel" },
+          { text: "Delete game", role: "destructive", handler: () => void handleHostLeave() },
         ];
       case "delete":
         return [
-          { text: "Keep game", role: "cancel" },
+          { text: "Cancel", role: "cancel" },
           { text: "Delete game", role: "destructive", handler: () => void handleDelete() },
         ];
       case "remove_player":
         return [
           { text: "Cancel", role: "cancel" },
           {
-            text: `Remove ${removeTarget?.name ?? "player"}`,
+            text: "Remove",
             role: "destructive",
             handler: () => void handleRemove(),
           },

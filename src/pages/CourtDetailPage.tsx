@@ -378,7 +378,7 @@ const CourtDetailPage: React.FC = () => {
     try {
       await CheckinService.checkOut();
       setConfirmation(null);
-      setToastMessage("You are checked out.");
+      setToastMessage("You're checked out.");
     } catch (error) {
       void ErrorService.logSaveFailed("check_out", error);
       setToastMessage(
@@ -720,7 +720,7 @@ const CourtDetailPage: React.FC = () => {
               handler: () => {
                 navigator.clipboard
                   .writeText(court.address)
-                  .then(() => setToastMessage("Copied"))
+                  .then(() => setToastMessage("Address copied."))
                   .catch((error: unknown) =>
                     console.error("Unable to copy address", error),
                   );
