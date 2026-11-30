@@ -926,6 +926,7 @@ const CourtDetailPage: React.FC = () => {
           onClose={() => setIsRealCountOpen(false)}
           courtId={courtId}
           currentPlayerCount={courtActivity.reported}
+          reportedBy={courtActivity.reportedBy}
         />
       )}
     </IonPage>

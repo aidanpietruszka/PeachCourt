@@ -78,6 +78,12 @@ describe("summarizeActivity", () => {
     const result = summarizeActivity([], [report("a", 2, -3)], [], now);
     expect(result.a.reported).toBe(2);
     expect(result.a.reportedAt?.getTime()).toBe(now - 3 * 60_000);
+    expect(result.a.reportedBy).toBeUndefined();
+  });
+
+  it("forwards reportedBy from the live court report when present", () => {
+    const result = summarizeActivity([], [{ ...report("a", 2, -3), reportedBy: "player-1" }], [], now);
+    expect(result.a.reportedBy).toBe("player-1");
   });
 
   it("U-32 keeps the report after everyone checks out", () => {

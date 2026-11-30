@@ -7,6 +7,7 @@ export interface CourtActivity {
   checkedIn: number;
   reported: number | null;
   reportedAt: Date | null;
+  reportedBy?: string;
   openGames: number;
 }
 
@@ -21,6 +22,7 @@ export interface CourtReport {
   courtId: string;
   playerCount: number;
   reportedAt: Timestamp;
+  reportedBy?: string;
 }
 
 export function summarizeActivity(
@@ -53,6 +55,7 @@ export function summarizeActivity(
     const entry = entryFor(report.courtId);
     entry.reported = report.playerCount;
     entry.reportedAt = report.reportedAt.toDate();
+    if (report.reportedBy !== undefined) entry.reportedBy = report.reportedBy;
   });
 
   matches.forEach((match) => {

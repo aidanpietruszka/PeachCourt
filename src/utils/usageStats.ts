@@ -63,6 +63,15 @@ export function selectUsage(
   });
   const events: ExportEvent[] = selectedEvents.map(({ uid, ...event }) => ({ ...event, participant: ids.get(uid)! }))
     .sort((a, b) => a.timestamp - b.timestamp);
+  const hypothesisEvents = rawEvents.flatMap(({ uid, ...event }): ExportEvent[] => {
+    if (team.has(uid)) return inRange(event.timestamp) && event.eventName === "in_person_count"
+      ? [{ ...event, participant: "Team" }] : [];
+    if (event.eventName === "in_person_count") return [];
+    const participant = ids.get(uid);
+    const priorState = event.timestamp < start && (event.eventName === "app_opened" || event.eventName === "permission_notifications");
+    if (!participant || !(inRange(event.timestamp) || priorState)) return [];
+    return [{ ...event, participant, priorState }];
+  });
   const named = (name: string) => events.filter((event) => event.eventName === name);
   const checkins = named("check_in");
   const posts = named("match_posted");
@@ -194,5 +203,5 @@ export function selectUsage(
     const opened = group.filter((event) => openedIds.has(event.alertId as string)).length;
     return { label, sent: group.length, opened, rate: percent(opened, group.length) };
   });
-  return { events, participants, stats, daily: [...daily.values()], alerts };
+  return { events, hypothesisEvents, participants, stats, daily: [...daily.values()], alerts };
 }

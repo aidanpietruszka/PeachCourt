@@ -1613,6 +1613,13 @@ describe("in_person_count event", () => {
     );
   });
 
+  it("validates optional visit attribution", async () => {
+    const events = collection(asUser("alice"), "events");
+    const base = eventData("alice", "in_person_count", { courtId: "court-1", playerCount: 5, appPlayerCount: 2 });
+    await assertSucceeds(addDoc(events, { ...base, variant: "auto_off" }));
+    await assertFails(addDoc(events, { ...base, variant: "unknown" }));
+  });
+
   it("R-96 non-team-member cannot log in_person_count", async () => {
     await assertFails(
       addDoc(

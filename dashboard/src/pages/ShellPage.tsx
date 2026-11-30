@@ -1,12 +1,9 @@
+import { HypothesesPage } from "./HypothesesPage";
 import { UsagePage } from "./UsagePage";
 import { Outlet, Route, Routes } from "react-router-dom";
 import { LiveActivityPage } from "./LiveActivityPage";
 import { Sidebar } from "../components/Sidebar";
 import styles from "./ShellPage.module.css";
-
-function HypothesesPage() {
-  return <main className={styles.main}><h2>Hypotheses (Q1–Q4)</h2></main>;
-}
 
 function ErrorsPage() {
   return <main className={styles.main}><h2>Errors &amp; health</h2></main>;

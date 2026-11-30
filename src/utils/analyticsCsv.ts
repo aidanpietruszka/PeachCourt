@@ -1,3 +1,4 @@
+import { hypothesisStats, hypothesisSummary } from "./hypothesisStats.ts";
 import { checkInMethod, participantRows, summarize, type ExportEvent, type Participant, type ParticipantRow, type StatRow } from "./exportStats.ts";
 import type { selectUsage } from "./usageStats.ts";
 
@@ -108,7 +109,9 @@ export function analyticsCsv(
   usage?: ReturnType<typeof selectUsage>,
   missingHours?: number,
 ) {
-  const summary = summarize(participants, events, courts);
+  const countVisits = usage?.hypothesisEvents.filter((event) => event.eventName === "in_person_count") ?? [];
+  const summary = summarize(participants, [...events, ...countVisits], courts);
+  summary.push(...hypothesisSummary(hypothesisStats(participants, usage?.hypothesisEvents ?? events)));
   if (usage) {
     for (const [metric, value] of Object.entries(usage.stats)) {
       summary.push({ section: "Usage & engagement", metric, value, n: participants.length });

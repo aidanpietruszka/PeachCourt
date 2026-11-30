@@ -467,6 +467,7 @@ service cloud.firestore {
           || (
             isTeamMember()
             && request.resource.data.eventName == 'in_person_count'
+            && (request.resource.data.get('variant', null) == null || isCheckinVariant(request.resource.data.variant))
             && request.resource.data.courtId is string
             && request.resource.data.playerCount is int
             && (

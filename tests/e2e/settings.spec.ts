@@ -1,5 +1,5 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
-import { APP_URL, newUser, resetData, signUp, getUidByEmail, seedUserProfile, waitForDocument } from "./support";
+import { APP_URL, loggedEvents, newUser, resetData, signUp, getUidByEmail, seedUserProfile, waitForDocument } from "./support";
 
 test.beforeEach(async () => {
   await resetData();
@@ -208,6 +208,9 @@ test("E2E-119 turning on Notifications enables sub-toggles", async ({
   await expect(
     page.locator("ion-toggle[aria-label='Chat messages']"),
   ).not.toBeDisabled();
+  await expect.poll(async () => (await loggedEvents("permission_notifications")).some((event) => event.granted === true)).toBe(true);
+  await notifToggle.click();
+  await expect.poll(async () => (await loggedEvents("permission_notifications")).some((event) => event.granted === false)).toBe(true);
   await context.close();
 });
 

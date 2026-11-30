@@ -1,53 +1,10 @@
+import { downloadAnalytics, loadUsage } from "../utils/analyticsData";
 import { useEffect, useMemo, useState } from "react";
-import { collection, doc, getDocFromServer, getDocsFromServer, Timestamp } from "firebase/firestore";
-import { httpsCallable } from "firebase/functions";
-import { analyticsCsv } from "../../../src/utils/analyticsCsv";
 import { percent, round as roundNumber } from "../../../src/utils/exportStats";
-import { selectUsage, type TestingRound, type UsageEvent, type UsagePerson } from "../../../src/utils/usageStats";
-import { db, functions } from "../firebase";
+import { selectUsage, type TestingRound } from "../../../src/utils/usageStats";
 import { dashboardError } from "../utils/dashboardError";
 import { logDashboardFailure } from "../utils/logDashboardFailure";
 import styles from "./UsagePage.module.css";
-
-type Account = Pick<UsagePerson, "uid" | "signedUpAt" | "method">;
-
-async function loadUsage() {
-  const accountsCall = httpsCallable<void, Account[]>(functions, "usageAccounts");
-  const [accounts, profiles, events, courts, team] = await Promise.all([
-    accountsCall(),
-    getDocsFromServer(collection(db, "users")),
-    getDocsFromServer(collection(db, "events")),
-    getDocsFromServer(collection(db, "courts")),
-    getDocFromServer(doc(db, "config/teamAccounts")),
-  ]);
-  const byUid = new Map(profiles.docs.map((profile) => [profile.id, profile.data()]));
-  const people = accounts.data.map((account) => {
-    const profile = byUid.get(account.uid);
-    return {
-      ...account,
-      onboardingDone: profile?.onboardingDone === true,
-      notificationsEnabled: profile?.notificationsEnabled,
-      locationEnabled: profile?.locationEnabled,
-      autoCheckin: profile?.autoCheckin,
-      variant: profile?.checkinVariant,
-    };
-  });
-  const rows = events.docs.flatMap((event) => {
-    const data = event.data();
-    const timestamp = data.timestamp instanceof Timestamp ? data.timestamp.toMillis() : data.timestamp;
-    if (typeof data.uid !== "string" || typeof data.eventName !== "string" || typeof timestamp !== "number" || !Number.isFinite(timestamp)) return [];
-    return [Object.fromEntries(Object.entries(data).map(([key, value]) => [
-      key, value instanceof Timestamp ? value.toMillis() : value,
-    ])) as UsageEvent];
-  });
-  const uids: unknown = team.data()?.uids;
-  return {
-    now: Date.now(), people, rows,
-    team: Array.isArray(uids) ? uids.filter((uid) => typeof uid === "string") : [],
-    courts: Object.fromEntries(courts.docs.map((court) => [court.id, String(court.data().name ?? "Unknown")])),
-    missingHours: courts.docs.filter((court) => !Array.isArray(court.data().openingHours) || !court.data().openingHours.length).length,
-  };
-}
 
 function percentage(part: number, whole: number) {
   const value = percent(part, whole);
@@ -85,19 +42,6 @@ export function UsagePage() {
   const usage = useMemo(() => data ? selectUsage(data.people, data.rows, data.team, round, days, data.now) : null, [data, round, days]);
   const stats = usage?.stats;
 
-  function download() {
-    if (!usage || !data) return;
-    const files = analyticsCsv(usage.participants, usage.events, data.courts, usage, data.missingHours);
-    for (const [name, csv] of Object.entries(files)) {
-      const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = name;
-      link.click();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-    }
-  }
-
   return <main className={styles.main}>
     <header className={styles.header}>
       <div><h2>Usage &amp; engagement</h2><p>Last {days} days</p></div>
@@ -109,7 +53,7 @@ export function UsagePage() {
         <div role="group" aria-label="Date range">
           {[7, 14, 30].map((value) => <button key={value} aria-pressed={days === value} onClick={() => setDays(value)}>{value} days</button>)}
         </div>
-        <button className={styles.export} onClick={download} disabled={!usage}>Export CSV</button>
+        <button className={styles.export} onClick={() => { if (usage && data) downloadAnalytics(usage, data); }} disabled={!usage}>Export CSV</button>
       </div>
     </header>
     {failed ? <section role="alert"><p>{dashboardError("load usage and engagement")}</p><button onClick={() => { setFailed(false); setAttempt(attempt + 1); }}>Try again</button></section>

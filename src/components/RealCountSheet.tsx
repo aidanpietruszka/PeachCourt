@@ -12,6 +12,7 @@ interface RealCountSheetProps {
   onClose: () => void;
   courtId: string;
   currentPlayerCount: number | null;
+  reportedBy?: string;
 }
 
 const RealCountSheet: React.FC<RealCountSheetProps> = ({
@@ -19,6 +20,7 @@ const RealCountSheet: React.FC<RealCountSheetProps> = ({
   onClose,
   courtId,
   currentPlayerCount,
+  reportedBy,
 }) => {
   const [selected, setSelected] = useState<number | null>(null);
   const [isSaving, setIsSaving] = useState(false);
@@ -35,7 +37,7 @@ const RealCountSheet: React.FC<RealCountSheetProps> = ({
     setIsSaving(true);
     setSaveError("");
     try {
-      await TeamService.recordRealCount(courtId, selected, currentPlayerCount);
+      await TeamService.recordRealCount(courtId, selected, currentPlayerCount, reportedBy);
       handleClose();
     } catch (error) {
       void ErrorService.logSaveFailed("real_count", error);

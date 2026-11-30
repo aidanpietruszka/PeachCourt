@@ -53,6 +53,7 @@ export interface Participant {
   variant?: string | null;
   locationEnabled?: boolean | null;
   autoCheckin?: boolean | null;
+  notificationsEnabled?: boolean | null;
 }
 
 export interface ParticipantRow {
