@@ -7,7 +7,8 @@
     "dev": "vite",
     "build": "tsc && vite build",
     "preview": "vite preview",
-    "test": "npm run test.unit && npm run test.functions && npm run test.rules && npm run test.e2e",
+    "test": "npm run test.push && npm run test.e2e && npm run test.e2e.dashboard && npm run test.smoke.dashboard",
+    "test.push": "npm run test.unit && npm run test.unit.dashboard && npm run test.functions && npm run test.rules",
     "test.unit": "vitest run",
     "test.functions": "npm --prefix functions test",
     "test.rules": "firebase emulators:exec --only firestore --project demo-peachcourt \"vitest run --config vitest.rules.config.ts\"",
@@ -19,8 +20,12 @@
     "lint": "eslint",
     "export": "node scripts/exportEvents.mjs",
     "build.functions": "npm --prefix functions run build",
+    "build.dashboard": "npm --prefix dashboard run build",
+    "test.unit.dashboard": "npm --prefix dashboard test",
+    "test.e2e.dashboard": "firebase emulators:exec --only auth,firestore --project demo-peachcourt \"playwright test --config playwright.dashboard.config.ts\"",
+    "test.smoke.dashboard": "VITE_USE_EMULATORS=true VITE_FIREBASE_API_KEY=demo-key VITE_FIREBASE_AUTH_DOMAIN=127.0.0.1 VITE_FIREBASE_PROJECT_ID=demo-peachcourt npm run build.dashboard && E2E_DASH_HOSTING_URL=http://127.0.0.1:5195 firebase emulators:exec --only hosting --project demo-peachcourt \"playwright test --config playwright.dashboard.config.ts --grep E2E-288 --output test-results/dashboard-hosting --retries=0\"",
     "deploy.functions": "firebase deploy --only functions",
-    "deploy": "npm run build && firebase deploy --only hosting,functions,firestore:rules,firestore:indexes",
+    "deploy": "npm run build && npm run build.dashboard && firebase deploy --only hosting,functions,firestore:rules,firestore:indexes",
     "test.smoke": "playwright test --config playwright.smoke.config.ts"
   },
   "dependencies": {

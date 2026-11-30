@@ -12,6 +12,7 @@ import {
   deleteField,
   doc,
   getDoc,
+  getDocs,
   serverTimestamp,
   setDoc,
   Timestamp,
@@ -19,7 +20,7 @@ import {
   writeBatch,
   type Firestore,
 } from "firebase/firestore";
-import { afterAll, beforeAll, beforeEach, describe, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 let env: RulesTestEnvironment;
 
@@ -135,7 +136,7 @@ describe("courts", () => {
     await assertSucceeds(getDoc(doc(asGuest(), "courts/court-1")));
   });
 
-  it("R-02 no one can write a court", async () => {
+  it("R-02 a non-team account cannot create a court", async () => {
     await assertFails(
       setDoc(doc(asUser("alice"), "courts/court-1"), { name: "Fake" }),
     );
@@ -1495,7 +1496,7 @@ describe("config/teamAccounts", () => {
     await assertFails(getDoc(doc(asGuest(), "config/teamAccounts")));
   });
 
-  it("R-85 no one can write teamAccounts", async () => {
+  it("R-85 player cannot write teamAccounts", async () => {
     await assertFails(setDoc(doc(asUser("alice"), "config/teamAccounts"), { uids: ["alice"] }));
   });
 });
@@ -1948,5 +1949,107 @@ describe("onboarding gate (F1)", () => {
         status: "open",
       }),
     );
+  });
+});
+
+describe("admin dashboard access (G1)", () => {
+  async function seedAdmin(uid: string) {
+    await seed("config/teamAccounts", { uids: [uid] });
+  }
+
+  async function seedCheckInEvent() {
+    await seedOnboarded("player");
+    await assertSucceeds(setDoc(doc(asUser("player"), "events/e1"), {
+      uid: "player",
+      eventName: "check_in",
+      timestamp: serverTimestamp(),
+      courtId: "court-1",
+      playerCount: 3,
+      scheduledArrivalAt: Timestamp.now(),
+      durationMinutes: 60,
+      timeToCheckIn: 1200,
+      distance: null,
+    }));
+  }
+
+  it("R-135 admin can read any user doc", async () => {
+    await seedAdmin("admin");
+    await seed("users/other", { firstName: "Other" });
+    await assertSucceeds(getDoc(doc(asUser("admin"), "users/other")));
+    const users = await assertSucceeds(getDocs(collection(asUser("admin"), "users")));
+    expect(users.docs.map(({ id }) => id)).toEqual(["other"]);
+  });
+
+  it("R-136 player cannot read another user doc", async () => {
+    await seedAdmin("admin");
+    await seed("users/other", { firstName: "Other" });
+    await assertFails(getDoc(doc(asUser("player"), "users/other")));
+    await assertFails(getDocs(collection(asUser("player"), "users")));
+  });
+
+  it("R-137 admin can read events", async () => {
+    await seedAdmin("admin");
+    await seedCheckInEvent();
+    await assertSucceeds(getDoc(doc(asUser("admin"), "events/e1")));
+    const events = await assertSucceeds(getDocs(collection(asUser("admin"), "events")));
+    expect(events.docs.map(({ id }) => id)).toEqual(["e1"]);
+  });
+
+  it("R-138 player cannot read events", async () => {
+    await seedCheckInEvent();
+    await assertFails(getDoc(doc(asUser("player"), "events/e1")));
+    await assertFails(getDocs(collection(asUser("player"), "events")));
+  });
+
+  it("R-139 only an admin can update the existing team account list", async () => {
+    await seedAdmin("admin");
+    const path = "config/teamAccounts";
+    const uids = ["admin", "new-member"];
+    await assertFails(updateDoc(doc(asUser("player"), path), { uids }));
+    const adminDoc = doc(asUser("admin"), path);
+    await assertFails(updateDoc(adminDoc, { uids: "admin" }));
+    await assertFails(updateDoc(adminDoc, { uids: deleteField() }));
+    await assertFails(deleteDoc(adminDoc));
+    await assertSucceeds(updateDoc(adminDoc, { uids }));
+    expect((await getDoc(adminDoc)).data()).toEqual({ uids });
+  });
+
+  it("R-140 admin cannot change an existing flag", async () => {
+    await seedAdmin("admin");
+    const path = "config/flags";
+    const flags = doc(asUser("admin"), path);
+    await assertFails(setDoc(flags, { someFlag: true }));
+    expect((await getDoc(flags)).exists()).toBe(false);
+    await seed(path, { someFlag: false });
+    await assertFails(deleteDoc(flags));
+    await assertFails(updateDoc(flags, { someFlag: true }));
+    expect((await getDoc(flags)).data()).toEqual({ someFlag: false });
+  });
+
+  it("R-141 only an admin can update an existing court", async () => {
+    await seedAdmin("admin");
+    const path = "courts/court-1";
+    const court = {
+      name: "Piedmont Park",
+      address: "400 Park Drive NE",
+      latitude: 33.7851,
+      longitude: -84.3738,
+      tennisCourts: 4,
+      pickleballCourts: 0,
+      pickleballLines: false,
+      hasLights: true,
+      surfaces: ["Hard"],
+      openingHours: [{ days: "Daily", open: "07:00", close: "23:00" }],
+      walkOnRules: "First come, first served",
+      reservationInfo: null,
+    };
+    await seed(path, court);
+    const name = "Updated Court";
+    await assertFails(updateDoc(doc(asUser("player"), path), { name }));
+    const adminCourt = doc(asUser("admin"), path);
+    await assertFails(updateDoc(adminCourt, { tennisCourts: -1 }));
+    await assertFails(updateDoc(adminCourt, { openingHours: "all day" }));
+    await assertSucceeds(updateDoc(adminCourt, { name }));
+    expect((await getDoc(adminCourt)).data()).toEqual({ ...court, name });
   });
 });

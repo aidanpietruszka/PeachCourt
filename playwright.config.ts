@@ -5,7 +5,7 @@ const APP_URL = `http://127.0.0.1:${APP_PORT}`;
 
 export default defineConfig({
   testDir: "tests/e2e",
-  testIgnore: ["smoke.spec.ts"],
+  testIgnore: ["smoke.spec.ts", "**/dashboard/**"],
   outputDir: process.env.E2E_OUTPUT_DIR ?? "test-results",
   fullyParallel: false,
   workers: 1,
