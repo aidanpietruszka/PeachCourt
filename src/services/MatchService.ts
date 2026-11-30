@@ -1,6 +1,7 @@
 import {
   collection,
   doc,
+  getDocFromServer,
   getDocs,
   onSnapshot,
   query,
@@ -296,13 +297,15 @@ export const MatchService = {
     const matchRef = doc(db, "matches", matchId);
     const eventRef = doc(collection(db, "events"));
 
-    await runTransaction(db, async (transaction) => {
+    let observedRoster = "";
+    const join = () => runTransaction(db, async (transaction) => {
       const snapshot = await transaction.get(matchRef);
       if (!snapshot.exists()) {
         throw new Error("This game no longer exists.");
       }
 
       const match = snapshot.data() as Omit<Match, "id">;
+      observedRoster = JSON.stringify(match.playerUids);
       if (findConflict(match.startAt.toMillis(), myGames, Date.now(), matchId)) {
         throw new Error("You're already in a game at this time.");
       }
@@ -347,6 +350,16 @@ export const MatchService = {
         timestamp: now,
       });
     });
+    for (let attempt = 0; ; attempt++) {
+      try {
+        await join();
+        return;
+      } catch (error) {
+        if (attempt >= 3 || (error as { code?: string })?.code !== "permission-denied") throw error;
+        const latest = await getDocFromServer(matchRef);
+        if (!latest.exists() || JSON.stringify(latest.data().playerUids) === observedRoster) throw error;
+      }
+    }
   },
 
   async leaveMatch(matchId: string): Promise<void> {
