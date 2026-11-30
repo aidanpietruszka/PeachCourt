@@ -1,127 +1,21 @@
+import { resolve } from "node:path";
+import { analyticsCsv } from "../src/utils/analyticsCsv.ts";
+import { selectUsage } from "../src/utils/usageStats.ts";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 import { cert, initializeApp } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
 import { getFirestore, Timestamp } from "firebase-admin/firestore";
 import {
-  checkInMethod,
   includeInExport,
-  participantRows,
-  summarize,
 } from "../src/utils/exportStats.ts";
 
 const USAGE =
-  "Usage: npm run export -- --since YYYY-MM-DD --exclude team1@x.com,team2@y.com";
-
-const EVENT_COLUMNS = [
-  ["participant", (event) => event.participant],
-  ["time", (event) => formatTime(event.timestamp)],
-  ["event", (event) => event.eventName],
-  ["court", (event) => courtName(event.courtId)],
-  ["reported_count", (event) => event.reportedCount],
-  ["player_count", (event) => event.playerCount],
-  ["duration_minutes", (event) => event.durationMinutes],
-  ["scheduled_arrival", (event) => formatTime(event.scheduledArrivalAt)],
-  [
-    "time_to_check_in_s",
-    (event) =>
-      typeof event.timeToCheckIn === "number"
-        ? Math.round(event.timeToCheckIn / 100) / 10
-        : null,
-  ],
-  [
-    "distance_m",
-    (event) =>
-      typeof event.distance === "number" ? Math.round(event.distance) : null,
-  ],
-  ["answer", (event) => event.answer],
-  ["rating", (event) => event.rating],
-  ["live_count", (event) => event.liveCount],
-  ["game", (event) => event.matchId],
-  ["sport", (event) => event.sport],
-  ["format", (event) => event.format],
-  ["skill_level", (event) => event.skillLevel],
-  ["spots_total", (event) => event.spotsTotal],
-  ["minutes_to_join", (event) => event.minutesToJoin],
-  ["join_source", (event) => event.joinSource],
-  ["home_screen", (event) => event.homeScreen],
-  ["alert_type", (event) => event.alertType],
-  ["granted", (event) => event.granted],
-  ["game_start", (event) => formatTime(event.startAt)],
-  ["check_in_method", (event) => checkInMethod(event)],
-  ["app_count", (event) => event.appPlayerCount],
-  ["auto_was_on", (event) => event.wasOn],
-  ["auto_is_on", (event) => event.isOn],
-  ["change_screen", (event) => event.source],
-  ["change_cause", (event) => event.cause],
-  ["variant", (event) => event.variant],
-];
-
-const PARTICIPANT_COLUMNS = [
-  ["participant", (row) => row.participant],
-  ["signed_up", (row) => formatTime(row.signedUpAt)],
-  ["method", (row) => row.method],
-  ["court_views", (row) => row.courtViews],
-  ["check_ins", (row) => row.checkIns],
-  ["check_outs", (row) => row.checkOuts],
-  ["trust_ratings", (row) => row.trustRatings],
-  ["games_posted", (row) => row.gamesPosted],
-  ["games_joined", (row) => row.gamesJoined],
-  ["variant", (row) => row.variant],
-  ["location_on", (row) => row.locationOn],
-  ["auto_checkin_now", (row) => row.autoCheckinNow],
-  ["auto_on_to_off", (row) => row.autoOnToOff],
-  ["auto_off_to_on", (row) => row.autoOffToOn],
-  ["auto_off_by_location", (row) => row.autoOffByLocation],
-];
-
-const SUMMARY_COLUMNS = [
-  ["section", (row) => row.section],
-  ["metric", (row) => row.metric],
-  ["value", (row) => row.value],
-  ["n", (row) => row.n],
-];
-
-let courtNames = {};
+  "Usage: npm run export -- --since YYYY-MM-DD [--round sprint4|sprint5|all --days 7|14|30] [--exclude team1@x.com,team2@y.com]";
 
 function fail(message) {
   console.error(message);
   process.exit(1);
-}
-
-function courtName(courtId) {
-  if (typeof courtId !== "string") {
-    return null;
-  }
-  return courtNames[courtId] ?? "Unknown";
-}
-
-function pad(value) {
-  return String(value).padStart(2, "0");
-}
-
-function formatTime(milliseconds) {
-  if (typeof milliseconds !== "number") {
-    return null;
-  }
-  const date = new Date(milliseconds);
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
-}
-
-function csvCell(value) {
-  if (value === null || value === undefined) {
-    return "";
-  }
-  const text = String(value);
-  return /[",\n\r]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
-}
-
-function toCsv(columns, rows) {
-  const lines = [columns.map(([name]) => name).join(",")];
-  rows.forEach((row) =>
-    lines.push(columns.map(([, read]) => csvCell(read(row))).join(",")),
-  );
-  return `${lines.join("\n")}\n`;
 }
 
 function signUpMethod(user) {
@@ -148,21 +42,31 @@ const { values } = parseArgs({
   options: {
     since: { type: "string" },
     exclude: { type: "string", default: "" },
+    round: { type: "string" },
+    days: { type: "string", default: "14" },
+    "as-of": { type: "string" },
+    out: { type: "string" },
   },
 });
 
-if (!values.since || !/^\d{4}-\d{2}-\d{2}$/.test(values.since)) {
+if (values.round && (!["sprint4", "sprint5", "all"].includes(values.round) || !["7", "14", "30"].includes(values.days))) fail(USAGE);
+
+if ((!values.since && !values.round) || (values.since && !/^\d{4}-\d{2}-\d{2}$/.test(values.since))) {
   fail(USAGE);
 }
-const since = new Date(`${values.since}T00:00:00`);
+const since = values.since ? new Date(`${values.since}T00:00:00`) : new Date(0);
 if (Number.isNaN(since.getTime())) {
   fail(USAGE);
 }
 
+const now = values["as-of"] ? Date.parse(values["as-of"]) : Date.now();
+if (!Number.isFinite(now)) fail(USAGE);
 const keyUrl = new URL("./serviceAccountKey.json", import.meta.url);
-if (!existsSync(keyUrl)) {
-  fail("Missing scripts/serviceAccountKey.json");
+const emulator = Boolean(process.env.FIRESTORE_EMULATOR_HOST && process.env.FIREBASE_AUTH_EMULATOR_HOST);
+if (Boolean(process.env.FIRESTORE_EMULATOR_HOST) !== Boolean(process.env.FIREBASE_AUTH_EMULATOR_HOST)) {
+  fail("Both Auth and Firestore emulator hosts are required.");
 }
+if (!emulator && !existsSync(keyUrl)) fail("Missing scripts/serviceAccountKey.json");
 
 const excludedEmails = new Set(
   values.exclude
@@ -171,7 +75,7 @@ const excludedEmails = new Set(
     .filter(Boolean),
 );
 
-initializeApp({ credential: cert(JSON.parse(readFileSync(keyUrl, "utf8"))) });
+initializeApp(emulator ? { projectId: "demo-peachcourt" } : { credential: cert(JSON.parse(readFileSync(keyUrl, "utf8"))) });
 const db = getFirestore();
 
 const users = [];
@@ -182,7 +86,8 @@ do {
   pageToken = page.pageToken;
 } while (pageToken);
 
-const teamUids = new Set();
+const teamAccounts = (await db.doc("config/teamAccounts").get()).data()?.uids;
+const teamUids = new Set(Array.isArray(teamAccounts) ? teamAccounts : []);
 const foundEmails = new Set();
 users.forEach((user) => {
   const email = user.email?.toLowerCase();
@@ -199,7 +104,7 @@ if (missingEmails.length > 0) {
 }
 
 const courtsSnapshot = await db.collection("courts").get();
-courtNames = Object.fromEntries(
+const courtNames = Object.fromEntries(
   courtsSnapshot.docs.map((court) => [
     court.id,
     court.data().name ?? "Unknown",
@@ -211,10 +116,8 @@ const profilesByUid = new Map(
   usersSnapshot.docs.map((item) => [item.id, item.data()]),
 );
 
-const eventsSnapshot = await db
-  .collection("events")
-  .where("timestamp", ">=", Timestamp.fromDate(since))
-  .get();
+const eventsCollection = db.collection("events");
+const eventsSnapshot = await (values.round ? eventsCollection : eventsCollection.where("timestamp", ">=", Timestamp.fromDate(since))).get();
 const rawEvents = eventsSnapshot.docs
   .map((item) => plainValues(item.data()))
   .filter((event) => includeInExport(event, teamUids));
@@ -273,20 +176,28 @@ const events = rawEvents
   }))
   .sort((a, b) => a.timestamp - b.timestamp);
 
-const outputDir = new URL("../exports/", import.meta.url);
+const outputDir = values.out ? resolve(values.out) : new URL("../exports/", import.meta.url);
 mkdirSync(outputDir, { recursive: true });
-writeFileSync(new URL("events.csv", outputDir), toCsv(EVENT_COLUMNS, events));
-writeFileSync(
-  new URL("participants.csv", outputDir),
-  toCsv(PARTICIPANT_COLUMNS, participantRows(participants, events)),
-);
-writeFileSync(
-  new URL("summary.csv", outputDir),
-  toCsv(SUMMARY_COLUMNS, summarize(participants, events, courtNames)),
-);
+const usage = values.round ? selectUsage(
+  users.map((user) => {
+    const profile = profilesByUid.get(user.uid);
+    return {
+      uid: user.uid, signedUpAt: Date.parse(user.metadata.creationTime), method: signUpMethod(user),
+      onboardingDone: profile?.onboardingDone, notificationsEnabled: profile?.notificationsEnabled,
+      variant: profile?.checkinVariant, locationEnabled: profile?.locationEnabled, autoCheckin: profile?.autoCheckin,
+    };
+  }),
+  rawEvents, teamUids, values.round, Number(values.days), now, since.getTime(),
+) : undefined;
+for (const [name, contents] of Object.entries(analyticsCsv(
+  usage?.participants ?? participants, usage?.events ?? events, courtNames, usage,
+  courtsSnapshot.docs.filter((court) => !Array.isArray(court.data().openingHours) || !court.data().openingHours.length).length,
+))) {
+  writeFileSync(typeof outputDir === "string" ? resolve(outputDir, name) : new URL(name, outputDir), contents);
+}
 
 console.log(
-  `Exported ${events.length} events from ${participants.length} testers since ${values.since}.`,
+  `Exported ${(usage?.events ?? events).length} events from ${(usage?.participants ?? participants).length} testers.`,
 );
 console.log(`Team accounts left out: ${teamUids.size}`);
 console.log(

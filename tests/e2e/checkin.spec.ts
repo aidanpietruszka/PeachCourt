@@ -1,18 +1,24 @@
+import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 import {
   backdateReport,
   backToCourts,
   checkIn,
   closeConfirmation,
+  clientErrors,
   COURTS,
   dismissFeedbackIfShown,
   ionButton,
   liveCard,
   loggedEvents,
   newUser,
+  onboardedPlayer,
   openCourt,
   resetData,
+  restoreFirestoreRules,
+  setFirestoreRules,
   visibleText,
+  waitForCollection,
 } from "./support";
 
 test.beforeEach(async () => {
@@ -233,7 +239,7 @@ test("E2E-18 move confirmation appears when checking in at a different court", a
 test("E2E-19 Still here? dismissing logs skipped and keeps you checked in", async ({
   browser,
 }) => {
-  const { context, page } = await newUser(browser, "Ana");
+  const { context, page } = await onboardedPlayer(browser, "Ana");
   await openCourt(page, COURTS.alpha.name);
   await checkIn(page, 2);
   await closeConfirmation(page);
@@ -245,6 +251,7 @@ test("E2E-19 Still here? dismissing logs skipped and keeps you checked in", asyn
     .locator("ion-alert")
     .filter({ hasText: "keeps the count accurate" });
   await expect(stillHereAlert).toBeVisible({ timeout: 10_000 });
+  await expect.poll(() => loggedEvents("still_here_shown")).toEqual([expect.objectContaining({ courtId: COURTS.alpha.id })]);
 
   await page.keyboard.press("Escape");
   await expect(stillHereAlert).not.toBeVisible();
@@ -260,18 +267,20 @@ test("E2E-19 Still here? dismissing logs skipped and keeps you checked in", asyn
 test("E2E-20 Still here? No, it changed updates the reported range", async ({
   browser,
 }) => {
-  const { context, page } = await newUser(browser, "Ana");
+  const { context, page } = await onboardedPlayer(browser, "Ana");
   await openCourt(page, COURTS.alpha.name);
   await checkIn(page, 2);
   await closeConfirmation(page);
   await dismissFeedbackIfShown(page);
 
   await backdateReport(COURTS.alpha.id);
+  const [originalReport] = await waitForCollection("courtStatus");
 
   const stillHereAlert = page
     .locator("ion-alert")
     .filter({ hasText: "keeps the count accurate" });
   await expect(stillHereAlert).toBeVisible({ timeout: 10_000 });
+  await expect.poll(() => loggedEvents("still_here_shown")).toEqual([expect.objectContaining({ courtId: COURTS.alpha.id })]);
 
   await stillHereAlert
     .locator("button")
@@ -294,16 +303,23 @@ test("E2E-20 Still here? No, it changed updates the reported range", async ({
   await expect(visibleText(page, "Count updated.")).toBeVisible();
   await expect(liveCard(page)).toContainText("5–8 players");
 
-  const events = await loggedEvents("still_here_yes");
-  expect(events.length).toBeGreaterThanOrEqual(1);
-  expect(events.at(-1)?.courtId).toBe(COURTS.alpha.id);
+  await expect.poll(async () => {
+    const [report] = await waitForCollection("courtStatus");
+    return report;
+  }).toMatchObject({ playerCount: 5, reportedBy: originalReport.reportedBy });
+  const [updatedReport] = await waitForCollection("courtStatus");
+  expect(Date.parse(String(updatedReport.reportedAt))).toBeGreaterThan(Date.parse(String(originalReport.reportedAt)));
+  await expect.poll(() => loggedEvents("still_here_changed")).toEqual([
+    expect.objectContaining({ courtId: COURTS.alpha.id, uid: originalReport.reportedBy, playerCount: 5 }),
+  ]);
+  expect(await loggedEvents("still_here_yes")).toEqual([]);
   await context.close();
 });
 
 test("E2E-20b Still here? Yes keeps the same count and refreshes the report", async ({
   browser,
 }) => {
-  const { context, page } = await newUser(browser, "Ana");
+  const { context, page } = await onboardedPlayer(browser, "Ana");
   await openCourt(page, COURTS.alpha.name);
   await checkIn(page, 2);
   await closeConfirmation(page);
@@ -329,3 +345,46 @@ test("E2E-20b Still here? Yes keeps the same count and refreshes the report", as
   expect(events.at(-1)?.courtId).toBe(COURTS.alpha.id);
   await context.close();
 });
+
+for (const outcome of ["unchanged", "cancelled", "rejected"] as const) {
+  test(`Still here range picker preserves the report or records the right response when ${outcome}`, async ({ browser }) => {
+    const { context, page, uid } = await onboardedPlayer(browser, "Ana");
+    try {
+      await openCourt(page, COURTS.alpha.name);
+      await checkIn(page, 2);
+      await closeConfirmation(page);
+      await dismissFeedbackIfShown(page);
+      await backdateReport(COURTS.alpha.id);
+      const [originalReport] = await waitForCollection("courtStatus");
+      const prompt = page.locator("ion-alert").filter({ hasText: "keeps the count accurate" });
+      await prompt.getByText("No, it changed", { exact: true }).click();
+      const picker = page.locator("ion-modal").filter({ visible: true }).last();
+      await expect(picker.locator(".range-picker__row--selected")).toContainText("2–4");
+      if (outcome === "cancelled") {
+        await page.keyboard.press("Escape");
+        await expect(picker).not.toBeVisible();
+      } else if (outcome === "unchanged") {
+        await ionButton(picker, "Update").click();
+        await expect.poll(() => loggedEvents("still_here_yes")).toEqual([
+          expect.objectContaining({ uid, courtId: COURTS.alpha.id, playerCount: 2 }),
+        ]);
+      } else {
+        const rules = readFileSync("firestore.rules", "utf8");
+        const denied = rules.replace("request.resource.data.eventName == 'still_here_changed'", "request.resource.data.eventName == 'never_allowed_here'");
+        expect(denied).not.toBe(rules);
+        await setFirestoreRules(denied);
+        await picker.locator(".range-picker__row").filter({ hasText: "Busy" }).click();
+        await ionButton(picker, "Update").click();
+        await expect(visibleText(page, "Couldn't update the count. Check your connection and try again.")).toBeVisible();
+        await expect.poll(async () => (await clientErrors()).filter((row) => row.uid === uid && row.type === "save_failed")).toEqual([
+          expect.objectContaining({ code: "update_count" }),
+        ]);
+      }
+      expect(await loggedEvents("still_here_changed")).toEqual([]);
+      if (outcome !== "unchanged") expect(await waitForCollection("courtStatus")).toEqual([originalReport]);
+    } finally {
+      if (outcome === "rejected") await restoreFirestoreRules();
+      await context.close();
+    }
+  });
+}

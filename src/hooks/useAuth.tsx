@@ -1,3 +1,5 @@
+import { EventService } from "../services/EventService";
+import { ErrorService } from "../services/ErrorService";
 import { createContext, useContext, useEffect, useState } from "react";
 import { onAuthStateChanged, type User } from "firebase/auth";
 import { auth } from "../services/firebase";
@@ -36,7 +38,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
       setState((prev) => ({ ...prev, user, loading: true }));
       unsubscribeProfile = UserService.subscribeToProfile(
         user.uid,
-        (profile) => setState({ user, profile, loading: false }),
+        (profile) => {
+          setState({ user, profile, loading: false });
+          if (profile) void EventService.recordAppOpened(user.uid)
+            .catch((error: unknown) => ErrorService.logSaveFailed("app_opened", error));
+        },
         () => setState({ user, profile: null, loading: false }),
         { serverOnly: true },
       );

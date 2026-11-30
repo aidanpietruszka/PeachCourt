@@ -253,7 +253,7 @@ export const CheckinService = {
     await batch.commit();
   },
 
-  async confirmStillHere(courtId: string, playerCount: number): Promise<void> {
+  async confirmStillHere(courtId: string, playerCount: number, changed = false): Promise<void> {
     const uid = await getUid();
     const batch = writeBatch(db);
     batch.set(doc(db, "courtStatus", courtId), {
@@ -262,7 +262,7 @@ export const CheckinService = {
       reportedAt: serverTimestamp(),
     });
     batch.set(doc(collection(db, "events")), {
-      eventName: "still_here_yes",
+      eventName: changed ? "still_here_changed" : "still_here_yes",
       uid,
       courtId,
       playerCount,

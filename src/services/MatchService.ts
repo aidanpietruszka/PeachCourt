@@ -341,6 +341,7 @@ export const MatchService = {
           Math.round((now.toMillis() - match.createdAt.toMillis()) / 60_000),
         ),
         joinSource,
+        joinedPlayers: playerUids.length,
         homeScreen: isStandaloneDisplay(),
         startAt: match.startAt,
         timestamp: now,

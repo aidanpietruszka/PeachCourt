@@ -1,0 +1,35 @@
+.main { flex: 1; min-width: 0; padding: 28px 32px; background: #f5f5f6; color: #171717; }
+.header, .controls { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.header h2 { margin: 0; font-size: 26px; }
+.header p, .card p { margin: 4px 0; color: #62646b; font-size: 13px; }
+.controls div { display: flex; border-radius: 8px; background: #ededf2; padding: 3px; }
+.controls button { border: 0; background: transparent; padding: 6px 10px; cursor: pointer; border-radius: 6px; }
+.controls button[aria-pressed="true"] { background: #fff; font-weight: 700; }
+.controls .export { color: #087a65; border: 1px solid #087a65; background: #fff; }
+.controls button:disabled { opacity: .5; cursor: default; }
+.metrics, .two, .three { display: grid; gap: 14px; margin: 16px 0; align-items: start; }
+.metrics { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.card { min-width: 0; border: 1px solid #e1e2e6; background: #fff; border-radius: 14px; padding: 16px; overflow-x: auto; }
+.card h3 { font-size: 15px; margin: 0 0 8px; }
+.metrics h3 { font-size: 13px; font-weight: 400; color: #62646b; }
+.metrics strong { font-size: 26px; }
+.funnel { display: grid; grid-template-columns: 1fr auto; gap: 4px 8px; margin-top: 10px; font-size: 13px; }
+.funnel progress { grid-column: 1 / -1; width: 100%; height: 8px; accent-color: #087a65; }
+.chart { height: 145px; border-bottom: 1px solid #dedee3; display: flex; align-items: end; gap: 5px; }
+.chart div { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; height: 100%; }
+.chart span { display: block; background: #315cce; }
+.chart span + span { background: #098b75; }
+.legend { display: flex; gap: 12px; }
+.legend span::before { content: ""; display: inline-block; width: 8px; height: 8px; background: #098b75; margin-right: 5px; }
+.legend span + span::before { background: #315cce; }
+.rows { margin: 0; }
+.rows div { display: flex; justify-content: space-between; gap: 8px; border-bottom: 1px solid #ededf0; padding: 6px 0; font-size: 13px; }
+.rows dd { margin: 0; font-weight: 700; }
+.card table { width: 100%; text-align: left; border-collapse: collapse; font-size: 12px; }
+.card td, .card th { padding: 6px; border-bottom: 1px solid #ededf0; }
+.card th { background: #f1f1f4; }
+@media (max-width: 1050px) {
+  .metrics, .two, .three { grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); }
+}

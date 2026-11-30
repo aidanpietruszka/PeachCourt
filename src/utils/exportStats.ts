@@ -1,4 +1,4 @@
-import { rangeFromCount } from "./crowdRange";
+import { rangeFromCount } from "./crowdRange.ts";
 
 export const JOIN_WINDOW_MINUTES = 30;
 export const JOIN_WINDOW_WIDE_MINUTES = 60;

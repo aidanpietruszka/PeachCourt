@@ -2055,3 +2055,21 @@ describe("admin dashboard access (G1)", () => {
     expect((await getDoc(adminCourt)).data()).toEqual({ ...court, name });
   });
 });
+
+describe("usage and engagement events", () => {
+  it.each([
+    ["app_opened", { displayMode: "standalone", platform: "ios" }],
+    ["still_here_shown", { courtId: "court-1" }],
+    ["still_here_changed", { courtId: "court-1", playerCount: 5 }],
+  ])("accepts the exact %s payload only after a profile exists", async (name, fields) => {
+    const db = collection(asUser("alice"), "events");
+    await assertFails(addDoc(db, { uid: "alice", eventName: name, timestamp: Timestamp.now(), ...fields }));
+    await seed("users/alice", { firstName: "Alice" });
+    await assertSucceeds(addDoc(db, { uid: "alice", eventName: name, timestamp: Timestamp.now(), ...fields }));
+    await assertFails(addDoc(db, { uid: "alice", eventName: name, timestamp: Timestamp.now(), ...fields, extra: true }));
+    for (const missing of Object.keys(fields)) {
+      const incomplete = Object.fromEntries(Object.entries(fields).filter(([key]) => key !== missing));
+      await assertFails(addDoc(db, { uid: "alice", eventName: name, timestamp: Timestamp.now(), ...incomplete }));
+    }
+  });
+});
