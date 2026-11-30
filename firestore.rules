@@ -356,6 +356,7 @@ service cloud.firestore {
             && request.resource.data.matchId is string
             && request.resource.data.minutesToJoin is int
             && request.resource.data.joinSource is string
+            && (!("joinedPlayers" in request.resource.data) || request.resource.data.joinedPlayers in [1, 2, 3])
             && request.resource.data.homeScreen is bool
           )
           || (
@@ -387,6 +388,24 @@ service cloud.firestore {
             request.resource.data.eventName == 'count_updated'
             && request.resource.data.courtId is string
             && request.resource.data.playerCount is int
+          )
+          || (
+            request.resource.data.eventName == 'app_opened'
+            && request.resource.data.keys().hasOnly(['eventName', 'uid', 'timestamp', 'displayMode', 'platform'])
+            && request.resource.data.displayMode in ['standalone', 'browser']
+            && request.resource.data.platform in ['ios', 'android', 'other']
+          )
+          || (
+            request.resource.data.eventName == 'still_here_shown'
+            && request.resource.data.keys().hasOnly(['eventName', 'uid', 'timestamp', 'courtId'])
+            && request.resource.data.courtId is string
+          )
+          || (
+            request.resource.data.eventName == 'still_here_changed'
+            && request.resource.data.keys().hasOnly(['eventName', 'uid', 'timestamp', 'courtId', 'playerCount'])
+            && request.resource.data.courtId is string
+            && request.resource.data.playerCount is int
+            && request.resource.data.playerCount in [1, 2, 5, 9, 16]
           )
           || (
             request.resource.data.eventName == 'still_here_yes'

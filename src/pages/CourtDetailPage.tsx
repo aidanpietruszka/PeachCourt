@@ -262,7 +262,9 @@ const CourtDetailPage: React.FC = () => {
       console.warn("Unable to save still-here timestamp", error);
     }
     setIsStillHereOpen(true);
-  }, [flags.stillHere, checkedInHere, reportedAtMs, now]);
+    if (courtId) void EventService.recordStillHereShown(courtId)
+      .catch((error: unknown) => ErrorService.logSaveFailed("still_here_shown", error));
+  }, [flags.stillHere, checkedInHere, reportedAtMs, now, courtId]);
 
   const toggleDetails = () => {
     const next = !isDetailsExpanded;
@@ -348,7 +350,7 @@ const CourtDetailPage: React.FC = () => {
     setSelectedRange(null);
     setIsBusy(true);
     try {
-      await CheckinService.confirmStillHere(selectedCourt.id, playerCount);
+      await CheckinService.confirmStillHere(selectedCourt.id, playerCount, playerCount !== (courtActivity.reported ?? validActiveCheckIn?.playerCount));
       setToastMessage("Count updated.");
     } catch (error) {
       void ErrorService.logSaveFailed("update_count", error);
@@ -402,7 +404,8 @@ const CourtDetailPage: React.FC = () => {
       await CheckinService.confirmStillHere(court.id, courtActivity.reported);
       setToastMessage("Count confirmed.");
     } catch (error) {
-      console.error("Unable to confirm still here", error);
+      void ErrorService.logSaveFailed("still_here_yes", error);
+      setToastMessage("Couldn't confirm the count. Check your connection and try again.");
     }
   };
 
@@ -413,7 +416,8 @@ const CourtDetailPage: React.FC = () => {
     try {
       await CheckinService.stillHereSkipped(court.id);
     } catch (error) {
-      console.error("Unable to log still here skipped", error);
+      void ErrorService.logSaveFailed("still_here_skipped", error);
+      setToastMessage("Couldn't save your response. Check your connection and try again.");
     }
   };
 

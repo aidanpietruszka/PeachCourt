@@ -1,3 +1,4 @@
+import { isStandaloneDisplay } from "../utils/notifications";
 import { addDoc, collection, doc, getDoc, Timestamp } from "firebase/firestore";
 import type { CheckinVariant } from "../types/types";
 import { REPORT_WINDOW_MINUTES } from "../utils/activity";
@@ -46,7 +47,43 @@ export interface AutoCheckinChange {
   variant?: CheckinVariant;
 }
 
+const sessionOpens = new Set<string>();
+
 export const EventService = {
+  async recordAppOpened(uid: string): Promise<void> {
+    const key = `peachcourt-app-opened-${uid}`;
+    if (sessionOpens.has(uid)) return;
+    try {
+      if (sessionStorage.getItem(key)) return;
+    } catch {
+      sessionOpens.delete(uid);
+    }
+    sessionOpens.add(uid);
+    const userAgent = navigator.userAgent;
+    const platform = /iPhone|iPad|iPod/i.test(userAgent) || (/Macintosh/i.test(userAgent) && navigator.maxTouchPoints > 1)
+      ? "ios" : /Android/i.test(userAgent) ? "android" : "other";
+    try {
+      await addDoc(collection(db, "events"), {
+        uid,
+        eventName: "app_opened",
+        displayMode: isStandaloneDisplay() ? "standalone" : "browser",
+        platform,
+        timestamp: Timestamp.now(),
+      });
+    } catch (error) {
+      sessionOpens.delete(uid);
+      throw error;
+    }
+    try {
+      sessionStorage.setItem(key, "true");
+    } catch {
+      return;
+    }
+  },
+
+  async recordStillHereShown(courtId: string): Promise<void> {
+    await logEvent("still_here_shown", { courtId });
+  },
   async recordAutoCheckinChange(change: AutoCheckinChange): Promise<void> {
     if (change.from === change.to) {
       return;

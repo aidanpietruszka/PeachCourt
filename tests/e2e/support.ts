@@ -1161,7 +1161,7 @@ export async function waitForEvent(
   throw new Error(`Event never logged: ${eventName}`);
 }
 
-export async function onboardedPlayer(browser: Browser, name: string) {
+export async function onboardedPlayer(browser: Browser, name: string, standalone = false) {
   const email = `${name.toLowerCase()}@test.dev`;
   const password = "secret123";
   const response = await fetch(
@@ -1183,6 +1183,7 @@ export async function onboardedPlayer(browser: Browser, name: string) {
     baseURL: APP_URL, ...deviceContextOptions(), geolocation: PIEDMONT_PARK, permissions: ["geolocation"],
   });
   await stubMapTiles(context);
+  if (standalone) await setStandalone(context);
   await context.addInitScript(() => sessionStorage.setItem("peachcourt-trust-asked", "true"));
   const page = await context.newPage();
   await page.goto("/login");
