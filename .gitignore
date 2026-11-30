@@ -47,4 +47,6 @@ CLAUDE.md
 
 /functions/node_modules
 /functions/lib
+/dashboard/node_modules
+/dashboard/dist
 .e2e-firebase-b.json

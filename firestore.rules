@@ -48,13 +48,28 @@ service cloud.firestore {
         && request.auth.uid in get(/databases/$(database)/documents/config/teamAccounts).data.uids;
     }
 
+    function validCourt(d) {
+      return d.name is string && d.name.size() > 0
+        && d.address is string
+        && d.latitude is number && d.latitude >= -90 && d.latitude <= 90
+        && d.longitude is number && d.longitude >= -180 && d.longitude <= 180
+        && validCourtCount(d.get('tennisCourts', null))
+        && validCourtCount(d.get('pickleballCourts', null))
+        && (d.get('openingHours', null) == null || d.openingHours is list);
+    }
+
+    function validCourtCount(value) {
+      return value == null || (value is int && value >= 0);
+    }
+
     match /courts/{courtId} {
       allow read: if true;
-      allow write: if false;
+      allow create, update: if isTeamMember() && validCourt(request.resource.data);
+      allow delete: if isTeamMember();
     }
 
     match /users/{uid} {
-      allow read: if signedInAs(uid);
+      allow read: if signedInAs(uid) || isTeamMember();
       allow create: if signedInAs(uid)
         && (
           !('checkinVariant' in request.resource.data)
@@ -270,7 +285,7 @@ service cloud.firestore {
 
     match /config/teamAccounts {
       allow read: if request.auth != null;
-      allow write: if false;
+      allow update: if isTeamMember() && request.resource.data.uids is list;
     }
 
     match /config/flags {
@@ -441,7 +456,8 @@ service cloud.firestore {
             )
           )
         );
-      allow read, update, delete: if false;
+      allow read: if isTeamMember();
+      allow update, delete: if false;
     }
 
     match /clientErrors/{errorId} {
