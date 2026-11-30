@@ -324,7 +324,6 @@ describe("auto check-in test (SAC-50)", () => {
     expect(
       stat(rows, "Testers in the test who allowed location (compared)"),
     ).toEqual({ value: 3, n: 4 });
-    // P04 (location off) and P05 (no variant) never count toward any group.
     expect(stat(rows, "Default off: testers who allowed location").value).toBe(1);
     expect(stat(rows, "Default off: turned off to on (times)").value).toBe(1);
   });
