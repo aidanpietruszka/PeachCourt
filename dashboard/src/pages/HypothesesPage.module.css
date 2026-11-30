@@ -1,0 +1,5 @@
+.grid { align-items: stretch; }
+.tag { display: inline-block; border-radius: 5px; padding: 3px 7px; background: #202a42; color: #fff; font-size: 11px; }
+.note { padding: 9px 12px; border-radius: 8px; background: #faf0dc; color: #805300; font-size: 13px; }
+.grid h4 { margin: 14px 0 6px; font-size: 14px; }
+.grid th[scope="row"] { font-weight: 500; }

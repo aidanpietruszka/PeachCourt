@@ -65,6 +65,7 @@ export function useLiveCourtData(): {
                     courtId: item.id,
                     playerCount: data.playerCount,
                     reportedAt: data.reportedAt,
+                    reportedBy: typeof data.reportedBy === "string" ? data.reportedBy : undefined,
                   },
                 ]
               : [];

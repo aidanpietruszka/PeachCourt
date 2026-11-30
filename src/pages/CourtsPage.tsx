@@ -109,7 +109,14 @@ const CourtsPage: React.FC = () => {
     const granted = result === "granted";
     void UserService.saveSettings(uid, {
       notificationsEnabled: granted,
-    }).catch(() => undefined);
+    }).then(
+      () => {
+        void EventService.recordPermission("notifications", granted).catch(
+          () => undefined,
+        );
+      },
+      () => undefined,
+    );
     if (granted) void MessagingService.enable(uid).catch(() => undefined);
   };
 

@@ -1,6 +1,7 @@
 import {
   collection,
   doc,
+  getDocFromServer,
   onSnapshot,
   Timestamp,
   writeBatch,
@@ -34,9 +35,14 @@ export const TeamService = {
     courtId: string,
     playerCount: number,
     appPlayerCount: number | null,
+    reportedBy?: string,
   ): Promise<void> {
     const uid = await getUid();
     const now = Timestamp.now();
+    const reporter = appPlayerCount !== null && reportedBy
+      ? await getDocFromServer(doc(db, "users", reportedBy))
+      : null;
+    const variant = reporter?.data()?.locationEnabled === true ? reporter.data()?.checkinVariant : null;
     const batch = writeBatch(db);
     batch.set(doc(collection(db, "inPersonCounts")), {
       courtId,
@@ -50,6 +56,7 @@ export const TeamService = {
       courtId,
       playerCount,
       appPlayerCount: appPlayerCount ?? null,
+      ...(variant === "auto_on" || variant === "auto_off" ? { variant } : {}),
       timestamp: now,
     });
     await batch.commit();

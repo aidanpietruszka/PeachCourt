@@ -3,6 +3,7 @@ import {
   COURTS,
   freshContext,
   getUidByEmail,
+  loggedEvents,
   notificationRequestCount,
   resetData,
   seedUserProfile,
@@ -109,6 +110,9 @@ test("E2E-241 Turn on allowed enables alerts and removes the card", async ({
   await expect
     .poll(async () => (await waitForDocument(`users/${uid}`)).notificationsEnabled)
     .toBe(true);
+  await expect
+    .poll(async () => (await loggedEvents("permission_notifications")).some((event) => event.uid === uid && event.granted === true))
+    .toBe(true);
   await context.close();
 });
 
@@ -123,6 +127,9 @@ test("E2E-244 Turn on denied removes the card and does not enable alerts", async
   await expect
     .poll(async () => (await waitForDocument(`users/${uid}`)).notificationsEnabled)
     .toBe(false);
+  await expect
+    .poll(async () => (await loggedEvents("permission_notifications")).some((event) => event.uid === uid && event.granted === false))
+    .toBe(true);
   await context.close();
 });
 
