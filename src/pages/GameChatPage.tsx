@@ -46,6 +46,7 @@ function formatChatTime(d: Date, now: number): string {
 const GameChatPage: React.FC = () => {
   const { matchId } = useParams<{ matchId: string }>();
   const location = useLocation();
+  const alertId = new URLSearchParams(location.search).get("alertId") ?? undefined;
   const joinSource = parseJoinSource(
     new URLSearchParams(location.search).get("src"),
   );
@@ -87,11 +88,11 @@ const GameChatPage: React.FC = () => {
     if (!matchId || !uid || joinSource !== "push") return;
     const courtId = chat?.courtId;
     if (!courtId) return;
-    if (!consumeNotificationOpen(`chat:${matchId}`)) return;
-    EventService.recordNotificationOpened(courtId).catch((error: unknown) =>
+    if (!consumeNotificationOpen(alertId ? `alert:${alertId}` : `chat:${matchId}`)) return;
+    EventService.recordNotificationOpened(courtId, "push", alertId).catch((error: unknown) =>
       console.error("Unable to log notification open", error),
     );
-  }, [matchId, uid, joinSource, chat?.courtId]);
+  }, [matchId, uid, joinSource, chat?.courtId, alertId]);
 
   useEffect(() => {
     if (!uid) return;

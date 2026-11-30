@@ -445,6 +445,7 @@ describe("Q4 notification-driven joins", () => {
       event("P02", "notification_sent", { matchId: "m3", alertType: "new_message" }),
       event("P01", "notification_opened", { courtId: "c1", source: "push" }),
       event("P02", "notification_opened", { courtId: "c2", source: "push" }),
+      event("P02", "notification_opened", { courtId: "c2", source: "inbox" }),
     ];
     const rows = summarize(testers(2), events, {});
     expect(stat(rows, "Notifications sent")).toEqual({ value: 3, n: 3 });

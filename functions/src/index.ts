@@ -26,6 +26,7 @@ import { handleGameCreated } from "./gameAlerts";
 import { sendGameReminders, reminderWindow } from "./gameReminders";
 import { handleMessageCreated, deleteExpiredChatsImpl } from "./chatNotifications";
 import { sendAlertPush, type AlertDoc, type PushMessage } from "./alertPush";
+import { recordAlertCreated } from "./alertCreatedEvent";
 import { chatMembersFromMatch } from "./chatMembers";
 import type { CloudEvent } from "firebase-functions/v2";
 import type { MessagePublishedData } from "firebase-functions/v2/pubsub";
@@ -151,7 +152,7 @@ export const onAlertCreated = onDocumentCreated(
     if (!data) return;
     const db = getFirestore();
     const messaging = getMessaging();
-    await sendAlertPush(data as AlertDoc, {
+    const push = sendAlertPush(data as AlertDoc, {
       getUser: async (uid) => {
         const snap = await db.collection("users").doc(uid).get();
         return snap.exists ? (snap.data() as Record<string, unknown>) : null;
@@ -168,7 +169,7 @@ export const onAlertCreated = onDocumentCreated(
         const response = await messaging.sendEachForMulticast({
           tokens,
           notification: { title: message.title, body: message.body },
-          data: message.data,
+          data: { ...message.data, alertId: event.params.alertId },
         });
         return {
           results: response.responses.map((r) => ({
@@ -194,6 +195,14 @@ export const onAlertCreated = onDocumentCreated(
           .delete();
       },
     });
+    await Promise.all([
+      push,
+      recordAlertCreated(event.params.alertId, data, (id, payload) => db.runTransaction(async (transaction) => {
+        if (typeof data.recipientUid !== "string" || !event.data) return;
+        const [profile, alert] = await transaction.getAll(db.collection("users").doc(data.recipientUid), event.data.ref);
+        if (profile.exists && alert.exists) transaction.create(db.collection("events").doc(id), payload);
+      })),
+    ]);
   },
 );
 

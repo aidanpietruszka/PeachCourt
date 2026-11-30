@@ -1,10 +1,7 @@
 import { Outlet, Route, Routes } from "react-router-dom";
+import { LiveActivityPage } from "./LiveActivityPage";
 import { Sidebar } from "../components/Sidebar";
 import styles from "./ShellPage.module.css";
-
-function LiveActivityPage() {
-  return <main className={styles.main}><h2>Live activity</h2></main>;
-}
 
 function UsagePage() {
   return <main className={styles.main}><h2>Usage &amp; engagement</h2></main>;

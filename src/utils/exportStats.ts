@@ -538,7 +538,7 @@ export function summarize(
   );
 
   const notificationsSent = named(events, "notification_sent").length;
-  const notificationsOpened = named(events, "notification_opened").length;
+  const notificationsOpened = named(events, "notification_opened").filter((event) => event.source === "push" || event.source == null).length;
   add(
     "Notification-driven joins (Q4)",
     "Notifications sent",

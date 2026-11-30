@@ -1,9 +1,12 @@
+import { ErrorService } from "../services/ErrorService";
+import { EventService } from "../services/EventService";
 import {
   IonContent,
   IonPage,
   IonRefresher,
   IonRefresherContent,
   useIonRouter,
+  useIonToast,
 } from "@ionic/react";
 import { useAuth } from "../hooks/useAuth";
 import { useAlerts } from "../hooks/useAlerts";
@@ -64,6 +67,7 @@ function isToday(d: Date, now: Date): boolean {
 
 const NotificationInboxPage: React.FC = () => {
   const ionRouter = useIonRouter();
+  const [presentToast] = useIonToast();
   const { user } = useAuth();
   const { alerts, unreadCount, error, retry } = useAlerts(user?.uid ?? null);
   const now = new Date();
@@ -83,6 +87,13 @@ const NotificationInboxPage: React.FC = () => {
   };
 
   const handleRowTap = (a: Alert) => {
+    void EventService.recordNotificationOpened(a.gameCourtId ?? "", "inbox", a.id).catch((error: unknown) => {
+      void ErrorService.logSaveFailed("notification_opened", error);
+      void presentToast({
+        message: "Couldn't save notification activity. Check your connection and try again.",
+        duration: 4000,
+      });
+    });
     void AlertService.markRead(a.id).catch((err: unknown) => {
       console.error("Unable to mark alert read", err);
     });

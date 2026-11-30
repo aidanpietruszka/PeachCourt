@@ -720,6 +720,8 @@ export async function seedAlert(
     },
   );
   expect(response.ok).toBe(true);
+  const { name } = await response.json() as { name: string };
+  return name.slice(name.lastIndexOf("/") + 1);
 }
 
 export async function joinGame(page: Page, card: Locator) {
@@ -1157,4 +1159,48 @@ export async function waitForEvent(
     await new Promise((resolve) => setTimeout(resolve, 150));
   }
   throw new Error(`Event never logged: ${eventName}`);
+}
+
+export async function onboardedPlayer(browser: Browser, name: string) {
+  const email = `${name.toLowerCase()}@test.dev`;
+  const password = "secret123";
+  const response = await fetch(
+    `${AUTH}/identitytoolkit.googleapis.com/v1/accounts:signUp?key=demo-key`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: "Bearer owner" },
+      body: JSON.stringify({ email, password }),
+    },
+  );
+  expect(response.ok).toBe(true);
+  const { localId: uid } = await response.json() as { localId: string };
+  await seedUserProfile(uid, {
+    firstName: name, lastName: "Test", sports: ["tennis"],
+    skillLevels: { tennis: 3.5 }, onboardingDone: true, checkinVariant: "auto_off",
+    autoCheckin: false, locationEnabled: true,
+  });
+  const context = await browser.newContext({
+    baseURL: APP_URL, ...deviceContextOptions(), geolocation: PIEDMONT_PARK, permissions: ["geolocation"],
+  });
+  await stubMapTiles(context);
+  await context.addInitScript(() => sessionStorage.setItem("peachcourt-trust-asked", "true"));
+  const page = await context.newPage();
+  await page.goto("/login");
+  await page.getByPlaceholder("Email").fill(email);
+  await page.getByPlaceholder("Password").fill(password);
+  await page.getByRole("button", { name: "Log in", exact: true }).click();
+  await expect(page).toHaveURL(/\/courts$/);
+  return { context, page, uid };
+}
+
+export async function seedLiveDocument(path: string, data: Record<string, unknown>) {
+  const fields = Object.fromEntries(Object.entries(data).map(([key, value]) => [
+    key, value instanceof Date ? { timestampValue: value.toISOString() } : toValue(value),
+  ]));
+  const response = await fetch(`${FIRESTORE}/v1/projects/${PROJECT_ID}/databases/(default)/documents/${path}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json", Authorization: "Bearer owner" },
+    body: JSON.stringify({ fields }),
+  });
+  expect(response.ok).toBe(true);
 }
