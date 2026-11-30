@@ -3,6 +3,7 @@ import {
   getUidByEmail,
   newUser,
   resetData,
+  seedAlert,
   seedChat,
   seedMessage,
   visibleText,
@@ -72,5 +73,29 @@ test("E2E-196 Chats tab shows unread badge and clears after open", async ({
   await page.locator(".game-chat__back").click();
   await expect(page.locator(".chats-page__title")).toBeVisible();
   await expect(page.locator(".tab-badge")).not.toBeVisible();
+  await context.close();
+});
+
+test("E2E-275 Chats empty state (D9) says 'deleted 1 hour after the game ends'", async ({
+  browser,
+}) => {
+  const { context, page } = await newUser(browser, "Ana");
+  await page.goto("/chats");
+  await expect(page.locator(".chats-empty__body")).toHaveText(
+    /deleted 1 hour after the game ends/,
+  );
+  await context.close();
+});
+
+test("E2E-276 bell badge on My Activity tab shows unread count", async ({
+  browser,
+}) => {
+  const { context, page, email } = await newUser(browser, "Ana");
+  const uid = await getUidByEmail(email);
+  await seedAlert(uid);
+  await page.goto("/activity");
+  const bell = page.locator(".my-activity .notif-bell");
+  await expect(bell).toBeVisible({ timeout: 8_000 });
+  await expect(bell.locator(".notif-bell__badge")).toBeVisible({ timeout: 8_000 });
   await context.close();
 });

@@ -64,6 +64,8 @@ export async function handleMatchUpdated(
       gameStartAt: after.startAt,
       gameCourtName: after.courtName ?? "",
       actorName: joinedName,
+      playerCount: 1 + afterPlayers.length,
+      spotsTotal: 1 + ((after.spotsTotal as number) ?? 0),
       read: false,
       createdAt: new Date(),
     });

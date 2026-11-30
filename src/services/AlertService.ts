@@ -36,6 +36,9 @@ export interface Alert {
   actorName?: string;
   hostName?: string;
   spotsOpen?: number;
+  gameSkill?: number | "any";
+  playerCount?: number;
+  spotsTotal?: number;
   read: boolean;
   createdAt: Timestamp;
 }

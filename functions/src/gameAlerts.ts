@@ -39,6 +39,7 @@ export async function handleGameCreated(
       gameFormat: data.format,
       gameStartAt: data.startAt,
       gameCourtName: data.courtName ?? "",
+      gameSkill: skillLevel,
       hostName: data.hostName,
       spotsOpen,
       read: false,

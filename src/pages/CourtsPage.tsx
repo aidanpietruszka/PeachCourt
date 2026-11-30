@@ -360,7 +360,7 @@ const CourtsPage: React.FC = () => {
     setIsBusy(true);
     try {
       await CheckinService.checkOut();
-      setToastMessage("You are checked out.");
+      setToastMessage("You're checked out.");
     } catch (error) {
       void ErrorService.logSaveFailed("check_out", error);
       setToastMessage(

@@ -2,11 +2,18 @@
   padding: 8px 16px 32px;
 }
 
+.my-activity__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
 .my-activity__title {
   font-size: 28px;
   font-weight: 700;
   color: #111;
-  margin: 0 0 12px;
+  margin: 0;
 }
 
 .my-activity__active-card {

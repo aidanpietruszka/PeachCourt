@@ -24,7 +24,7 @@ test("E2E-252 the Home Screen app signs in with a redirect, not a popup", async 
     popupOpened = true;
   });
 
-  await page.getByRole("button", { name: "Sign up with Google" }).click();
+  await page.getByRole("button", { name: "Continue with Google" }).click();
 
   await expect(page.getByText("Sign-in with Google.com")).toBeVisible();
   expect(page.url().startsWith(APP_URL)).toBe(false);

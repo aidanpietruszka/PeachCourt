@@ -38,6 +38,8 @@ export async function sendGameReminders(
         gameFormat: data.format,
         gameStartAt: data.startAt,
         gameCourtName: data.courtName ?? "",
+        playerCount: 1 + playerUids.length,
+        spotsTotal: 1 + ((data.spotsTotal as number) ?? 0),
         read: false,
         createdAt: new Date(),
       });

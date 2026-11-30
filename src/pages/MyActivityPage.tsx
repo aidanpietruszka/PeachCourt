@@ -16,6 +16,8 @@ import { useMyCheckins } from "../hooks/useMyCheckins";
 import { CheckinService, type ActiveCheckIn } from "../services/CheckinService";
 import { ErrorService } from "../services/ErrorService";
 import LiveErrorBanner from "../components/LiveErrorBanner";
+import NotificationBell from "../components/NotificationBell";
+import { useAlerts } from "../hooks/useAlerts";
 import { CROWD_RANGES, CROWD_RANGE_MINS, type RangeMin } from "../utils/crowdRange";
 import { playerMessage } from "../utils/playerMessage";
 import { formatStart } from "../utils/time";
@@ -98,6 +100,7 @@ const MyActivityPage: React.FC = () => {
   const ionRouter = useIonRouter();
   const { user } = useAuth();
   const uid = user?.uid ?? null;
+  const { unreadCount: alertUnreadCount } = useAlerts(uid);
 
   const [activeCheckin, setActiveCheckin] = useState<ActiveCheckIn | null>(null);
   const [checkinCourtName, setCheckinCourtName] = useState<string>("");
@@ -203,7 +206,13 @@ const MyActivityPage: React.FC = () => {
           <IonRefresherContent />
         </IonRefresher>
         <div className="my-activity">
-          <h1 className="my-activity__title">My Activity</h1>
+          <div className="my-activity__header">
+            <h1 className="my-activity__title">My Activity</h1>
+            <NotificationBell
+              unreadCount={alertUnreadCount}
+              onClick={() => ionRouter.push("/notifications", "forward")}
+            />
+          </div>
 
           {liveError && (
             <LiveErrorBanner message="Couldn't load. Pull down to try again." />

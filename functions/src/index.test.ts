@@ -26,6 +26,8 @@ import {
   sendAlertPush,
   alertTypeEnabled,
   buildPushMessage,
+  pushTitle,
+  pushBody,
   type AlertDoc,
   type PushMessage,
   type SendResult,
@@ -961,6 +963,31 @@ describe("handleGameCreated", () => {
       recipientUid: "bob",
     });
   });
+
+  it("F-111 new_game alert stores gameSkill so push/banner/inbox can show it", async () => {
+    const db = makeAlertDb();
+    await handleGameCreated(
+      "m1",
+      baseNewGame,
+      makeUsers({ bob: { sports: ["tennis"], skillLevels: { tennis: 3.5 }, newGamesAlert: true } }),
+      db,
+    );
+    expect(db.addedAlerts).toHaveLength(1);
+    expect(db.addedAlerts[0].gameSkill).toBe(3.5);
+  });
+
+  it("F-112 new_game alert stores gameSkill as 'any' for any-level games", async () => {
+    const db = makeAlertDb();
+    const anyGame = { ...baseNewGame, skillLevel: "any" };
+    await handleGameCreated(
+      "m1",
+      anyGame,
+      makeUsers({ bob: { sports: ["tennis"], skillLevels: {}, newGamesAlert: true } }),
+      db,
+    );
+    expect(db.addedAlerts).toHaveLength(1);
+    expect(db.addedAlerts[0].gameSkill).toBe("any");
+  });
 });
 
 describe("sendGameReminders", () => {
@@ -1004,6 +1031,19 @@ describe("sendGameReminders", () => {
       type: "game_reminder",
       gameId: "m1",
     });
+  });
+
+  it("F-113 game_reminder alert stores playerCount and spotsTotal for push body", async () => {
+    const db = makeAlertDb();
+    const game = {
+      ...reminderGame,
+      spotsTotal: 3,
+    };
+    const getUser = async () => ({ gameRemindersAlert: true });
+    await sendGameReminders([{ id: "m1", data: game }], getUser, db);
+    expect(db.addedAlerts.length).toBeGreaterThan(0);
+    expect(db.addedAlerts[0].playerCount).toBe(2);
+    expect(db.addedAlerts[0].spotsTotal).toBe(4);
   });
 
   it("F-32a reminder window is at least as wide as the 15-minute cron so no start time is skipped", () => {
@@ -1311,6 +1351,18 @@ describe("alert payload fields (F6 regression)", () => {
       read: false,
     });
     expect(db.addedAlerts[0].createdAt).toBeInstanceOf(Date);
+  });
+
+  it("F-114 player_joined stores playerCount and spotsTotal for push body", async () => {
+    const db = makeAlertDb();
+    const before = { ...baseMatch, playerUids: [], playerNames: [], spotsTotal: 3 };
+    const after = { ...baseMatch, playerUids: ["bob"], playerNames: ["Bob"], spotsTotal: 3 };
+    await handleMatchUpdated("m1", before, after, db, profileDefaults);
+    expect(db.addedAlerts[0]).toMatchObject({
+      type: "player_joined",
+      playerCount: 2,
+      spotsTotal: 4,
+    });
   });
 
   it("F-80 player_joined uses the joined player's name, not another player's", async () => {
@@ -1627,43 +1679,139 @@ describe("alertTypeEnabled", () => {
 });
 
 describe("buildPushMessage", () => {
-  it("F-45 builds a new_game push mirroring the in-app copy", () => {
-    const message = buildPushMessage({
+  const START = new Date("2026-10-25T22:00:00Z");
+  const SAME_DAY = new Date("2026-10-25T12:00:00Z");
+  const DAY_BEFORE = new Date("2026-10-24T12:00:00Z");
+  const LONG_BEFORE = new Date("2026-10-20T12:00:00Z");
+
+  it("F-45 builds the new_game push with skill, time and spots", () => {
+    const alert: AlertDoc = {
       recipientUid: "bob",
       type: "new_game",
       gameId: "m1",
       gameCourtId: "c1",
-      gameCourtName: "Bitsy Grant",
+      gameCourtName: "Bitsy Grant Tennis Center",
       gameSport: "pickleball",
       gameFormat: "doubles",
+      gameSkill: 3,
+      gameStartAt: START,
       spotsOpen: 2,
-    });
-    expect(message.title).toBe("New doubles at Bitsy Grant");
-    expect(message.body).toBe("Pickleball · 2 spots open");
-    expect(message.data).toEqual({
+    };
+    expect(buildPushMessage(alert).title).toBe(
+      "New doubles game at Bitsy Grant Tennis Center",
+    );
+    expect(pushBody(alert, SAME_DAY)).toBe(
+      "Pickleball · 3.0 · Today 6:00 PM · 2 spots open",
+    );
+    expect(buildPushMessage(alert).data).toEqual({
       type: "new_game",
       gameId: "m1",
       gameCourtId: "c1",
     });
   });
 
-  it("F-46 builds a reminder and a removal push", () => {
+  it("F-46 new_game omits skill for an any-level game and uses singular spot", () => {
+    expect(
+      pushBody(
+        {
+          recipientUid: "b",
+          type: "new_game",
+          gameCourtName: "Grove Park",
+          gameSport: "tennis",
+          gameFormat: "singles",
+          gameSkill: "any",
+          gameStartAt: START,
+          spotsOpen: 1,
+        },
+        SAME_DAY,
+      ),
+    ).toBe("Tennis · Today 6:00 PM · 1 spot open");
+  });
+
+  it("F-105 new_game shows Tomorrow and another day", () => {
+    const base: AlertDoc = {
+      recipientUid: "b",
+      type: "new_game",
+      gameCourtName: "Grove Park",
+      gameSport: "tennis",
+      gameFormat: "singles",
+      gameStartAt: START,
+      spotsOpen: 2,
+    };
+    expect(pushBody(base, DAY_BEFORE)).toContain("Tomorrow 6:00 PM");
+    expect(pushBody(base, LONG_BEFORE)).toContain("Oct 25 6:00 PM");
+  });
+
+  it("F-106 reminder push shows time and player count", () => {
+    expect(
+      pushBody({
+        recipientUid: "b",
+        type: "game_reminder",
+        gameFormat: "doubles",
+        gameCourtName: "Bitsy Grant",
+        gameStartAt: START,
+        playerCount: 4,
+        spotsTotal: 4,
+      }),
+    ).toBe("Doubles at Bitsy Grant · 6:00 PM · 4 of 4 players");
     expect(
       buildPushMessage({
-        recipientUid: "bob",
+        recipientUid: "b",
         type: "game_reminder",
         gameFormat: "doubles",
         gameCourtName: "Bitsy Grant",
       }).title,
     ).toBe("Starts in 1 hour");
+  });
+
+  it("F-107 player_joined push shows spots filled", () => {
     expect(
-      buildPushMessage({
+      pushBody({
+        recipientUid: "b",
+        type: "player_joined",
+        actorName: "Jordan T.",
+        gameFormat: "singles",
+        gameCourtName: "Grove Park",
+        playerCount: 2,
+        spotsTotal: 2,
+      }),
+    ).toBe("Singles at Grove Park · 2 of 2 spots filled");
+  });
+
+  it("F-108 game_deleted push shows cancel time and date", () => {
+    const alert: AlertDoc = {
+      recipientUid: "b",
+      type: "game_deleted",
+      actorName: "Alex M.",
+      gameFormat: "doubles",
+      gameCourtName: "Peters Parking Deck",
+      gameStartAt: START,
+    };
+    expect(pushTitle(alert)).toBe("Alex M. cancelled Doubles at 6:00 PM");
+    expect(pushBody(alert)).toBe("Peters Parking Deck · Oct 25");
+  });
+
+  it("F-109 new_message push title names the game, not 'sent a message'", () => {
+    expect(
+      pushTitle({
+        recipientUid: "b",
+        type: "new_message",
+        actorName: "Priya K.",
+        gameFormat: "singles",
+        gameCourtName: "Candler Park",
+      }),
+    ).toBe("Priya K. in Singles · Candler Park");
+  });
+
+  it("F-110 player_removed push is unchanged", () => {
+    expect(
+      pushBody({
         recipientUid: "bob",
         type: "player_removed",
         actorName: "Alex",
         gameFormat: "Doubles",
         gameCourtName: "Bitsy Grant",
-      }).body,
+      }),
     ).toBe("Alex's doubles at Bitsy Grant");
   });
 });
