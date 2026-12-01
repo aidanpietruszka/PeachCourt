@@ -111,6 +111,7 @@ export async function deleteUserData(uid: string, db: DbLike): Promise<void> {
   await deleteInBatches(db, await docsWhere(db, "events", "uid", uid));
   await deleteInBatches(db, await docsWhere(db, "clientErrors", "uid", uid));
   await deleteInBatches(db, await docsWhere(db, "inPersonCounts", "uid", uid));
+  await deleteInBatches(db, await docsWhere(db, "courtStatus", "reportedBy", uid));
 
   const messagesSnap = await db
     .collectionGroup("messages")

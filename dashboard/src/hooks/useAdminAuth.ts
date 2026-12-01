@@ -26,7 +26,7 @@ export function useAdminAuth(): AdminAuthStatus {
         (snapshot) => {
           if (current !== revision) return;
           if (snapshot.metadata.fromCache || snapshot.metadata.hasPendingWrites) {
-            if (!verifiedAdmin || navigator.onLine || snapshot.metadata.hasPendingWrites) setStatus("check-failed");
+            if ((!verifiedAdmin && !navigator.onLine) || (verifiedAdmin && navigator.onLine) || snapshot.metadata.hasPendingWrites) setStatus("check-failed");
             return;
           }
           const uids: unknown = snapshot.data()?.uids;

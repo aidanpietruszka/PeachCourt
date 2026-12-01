@@ -769,6 +769,21 @@ describe("matches: joining and leaving", () => {
     );
   });
 
+  it("R-66b host cannot add a different player to removedUids than the one removed from playerUids", async () => {
+    await seed(
+      "matches/m1",
+      matchData("alice", { playerUids: ["bob", "cara"], playerNames: ["Bob", "Cara"], removedUids: [] }),
+    );
+    await assertFails(
+      updateDoc(doc(asUser("alice"), "matches/m1"), {
+        playerUids: ["cara"],
+        playerNames: ["Cara"],
+        removedUids: ["dan"],
+        status: "open",
+      }),
+    );
+  });
+
   it("R-67 non-host cannot remove a player via removedUids", async () => {
     await seed(
       "matches/m1",

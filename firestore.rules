@@ -281,6 +281,8 @@ service cloud.firestore {
             && request.resource.data.playerUids.size() == resource.data.playerUids.size() - 1
             && request.resource.data.playerNames.size() == resource.data.playerNames.size() - 1
             && request.resource.data.removedUids.size() == resource.data.get('removedUids', []).size() + 1
+            && resource.data.playerUids.removeAll(request.resource.data.playerUids)
+              == request.resource.data.removedUids.removeAll(resource.data.get('removedUids', []))
             && request.resource.data.status == 'open'
           )
         );

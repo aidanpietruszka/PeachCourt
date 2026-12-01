@@ -217,6 +217,7 @@ type DeleteDbConfig = {
   events?: ReturnType<typeof makeSnap>[];
   clientErrors?: ReturnType<typeof makeSnap>[];
   inPersonCounts?: ReturnType<typeof makeSnap>[];
+  courtStatus?: ReturnType<typeof makeSnap>[];
   courts?: ReturnType<typeof makeSnap>[];
   messages?: ReturnType<typeof makeSnap>[];
   chats?: ReturnType<typeof makeSnap>[];
@@ -443,6 +444,13 @@ describe("handleDeleteAccount", () => {
     expect(emptyRef.delete).toHaveBeenCalledOnce();
     expect(fullRef.update).toHaveBeenCalledOnce();
     expect(fullRef.delete).not.toHaveBeenCalled();
+  });
+
+  it("F-86b deletes courtStatus documents reported by the uid", async () => {
+    const statusRef = makeRef();
+    const db = makeDb({ courtStatus: [makeSnap({ reportedBy: "uid1" }, statusRef)] });
+    await handleDeleteAccount("uid1", db, makeAuth());
+    expect(statusRef.delete).toHaveBeenCalledOnce();
   });
 
   it("F-86 deletes alerts, events, clientErrors and inPersonCounts for the uid", async () => {
