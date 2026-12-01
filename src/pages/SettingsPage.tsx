@@ -232,7 +232,7 @@ const SettingsPage: React.FC = () => {
   const handleDeleteConfirm = async () => {
     setDeleting(true);
     try {
-      void MessagingService.disable(user.uid).catch(() => undefined);
+      if (user) void MessagingService.disable(user.uid).catch(() => undefined);
       await UserService.deleteAccount();
       await logout();
       ionRouter.push("/login", "root", "replace");
