@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { collection, doc, getDocsFromServer, runTransaction, serverTimestamp, Timestamp } from "firebase/firestore";
 import type { Court, OpeningHours } from "../../../src/types/types";
-import { courtSurfaces, maxHoursRows, missingCourtDetails, parseCourtCount, validateCourtHours } from "../../../src/utils/courtEditor";
+import { courtSurfaces, editableCourtHours, maxHoursRows, mergeCourtHours, missingCourtDetails, parseCourtCount, validateCourtHours } from "../../../src/utils/courtEditor";
 import { auth, db } from "../firebase";
 import { dashboardError } from "../utils/dashboardError";
 import { logDashboardFailure } from "../utils/logDashboardFailure";
@@ -12,7 +12,7 @@ type CourtRecord = Court & { editedBy?: string; editedAt?: Timestamp };
 const date = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", dateStyle: "medium" });
 
 function CourtForm({ court, editor, onSave }: { court: CourtRecord; editor?: string; onSave: (court: CourtRecord) => void }) {
-  const [hours, setHours] = useState<OpeningHours[]>(court.openingHours ?? []);
+  const [hours, setHours] = useState<OpeningHours[]>(editableCourtHours(court.openingHours));
   const [walkOnRules, setWalkOn] = useState(court.walkOnRules ?? "");
   const [reservationInfo, setReservation] = useState(court.reservationInfo ?? "");
   const [surface, setSurface] = useState(court.surfaces?.join(", ") ?? "");
@@ -25,7 +25,7 @@ function CourtForm({ court, editor, onSave }: { court: CourtRecord; editor?: str
   const [busy, setBusy] = useState(false);
 
   function resetDraft(value: CourtRecord) {
-    setHours(value.openingHours ?? []);
+    setHours(editableCourtHours(value.openingHours));
     setWalkOn(value.walkOnRules ?? "");
     setReservation(value.reservationInfo ?? "");
     setSurface(value.surfaces?.join(", ") ?? "");
@@ -52,7 +52,8 @@ function CourtForm({ court, editor, onSave }: { court: CourtRecord; editor?: str
       return;
     }
     const openingHours = hours.map((row) => ({ ...row, days: row.days.trim() }));
-    if (!validateCourtHours(openingHours)) {
+    const changedHours = JSON.stringify(hours) !== JSON.stringify(editableCourtHours(court.openingHours));
+    if (changedHours && !validateCourtHours(openingHours)) {
       setFailure("Use valid days and times. Closing time must be later than opening time.");
       return;
     }
@@ -62,7 +63,8 @@ function CourtForm({ court, editor, onSave }: { court: CourtRecord; editor?: str
       return;
     }
     const changes = {
-      tennisCourts, pickleballCourts, openingHours: openingHours.length ? openingHours : null,
+      tennisCourts, pickleballCourts,
+      ...(changedHours ? { openingHours: openingHours.length ? openingHours : null } : {}),
       walkOnRules: walkOnRules.trim() || null, reservationInfo: reservationInfo.trim() || null,
       surfaces: surfaces.length ? surfaces : null, hasLights, pickleballLines,
     };
@@ -78,8 +80,14 @@ function CourtForm({ court, editor, onSave }: { court: CourtRecord; editor?: str
         const snapshot = await transaction.get(courtRef);
         if (!snapshot.exists()) throw new Error("Court missing");
         const current = { ...snapshot.data(), id: snapshot.id } as CourtRecord;
-        transaction.update(courtRef, { ...patch, editedBy, editedAt: serverTimestamp() });
-        return { ...current, ...patch, editedBy, editedAt: Timestamp.now() };
+        const update = { ...patch };
+        if (changedHours) {
+          const merged = mergeCourtHours(editableCourtHours(court.openingHours), openingHours, editableCourtHours(current.openingHours));
+          if (!merged) throw new Error("Hours changed since editing began");
+          update.openingHours = merged.length ? merged : null;
+        }
+        transaction.update(courtRef, { ...update, editedBy, editedAt: serverTimestamp() });
+        return { ...current, ...update, editedBy, editedAt: Timestamp.now() };
       });
       resetDraft(updated);
       onSave(updated);

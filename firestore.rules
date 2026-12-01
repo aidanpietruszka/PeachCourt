@@ -55,7 +55,6 @@ service cloud.firestore {
         && d.longitude is number && d.longitude >= -180 && d.longitude <= 180
         && validCourtCount(d.get('tennisCourts', null))
         && validCourtCount(d.get('pickleballCourts', null))
-        && validOpeningHours(d.get('openingHours', null))
         && (d.get('hasLights', null) == null || d.hasLights is bool)
         && (d.get('pickleballLines', null) == null || d.pickleballLines is bool)
         && (d.get('walkOnRules', null) == null || d.walkOnRules is string)
@@ -102,10 +101,13 @@ service cloud.firestore {
     match /courts/{courtId} {
       allow read: if true;
       allow create: if isTeamMember() && validCourt(request.resource.data)
-        && validSurfaces(request.resource.data.get('surfaces', null));
+        && validSurfaces(request.resource.data.get('surfaces', null))
+        && validOpeningHours(request.resource.data.get('openingHours', null));
       allow update: if isTeamMember() && validCourt(request.resource.data) && validCourtEdit()
         && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['surfaces'])
-          || validSurfaces(request.resource.data.get('surfaces', null)));
+          || validSurfaces(request.resource.data.get('surfaces', null)))
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['openingHours'])
+          || validOpeningHours(request.resource.data.get('openingHours', null)));
       allow delete: if isTeamMember();
     }
 

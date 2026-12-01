@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import courts from "../../scripts/courts.json";
-import { missingCourtDetails, parseCourtCount, validateCourtHours } from "./courtEditor";
+import { editableCourtHours, mergeCourtHours, missingCourtDetails, parseCourtCount, validateCourtHours } from "./courtEditor";
 
 it("matches the missing details in the 58-court inventory", () => {
   const missing = courts.map(missingCourtDetails);
@@ -40,4 +40,16 @@ it("accepts seven hours rows and rejects an eighth", () => {
   const hours = Array.from({ length: 7 }, () => ({ days: "Daily", open: "07:00", close: "22:00" }));
   expect(validateCourtHours(hours)).toBe(true);
   expect(validateCourtHours([...hours, hours[0]])).toBe(false);
+});
+
+it("omits malformed legacy hours from the draft and flags an unknown schedule", () => {
+  expect(editableCourtHours([null, { days: "Daily" }])).toEqual([]);
+  expect(missingCourtDetails({ openingHours: [null] as never })).toContain("Hours");
+});
+
+it("merges concurrent additions for separate days and rejects conflicting additions", () => {
+  const weekdays = { days: "Mon–Fri", open: "08:00", close: "20:00" };
+  const weekend = { days: "Sat–Sun", open: "09:00", close: "18:00" };
+  expect(mergeCourtHours([], [weekend], [weekdays])).toEqual([weekdays, weekend]);
+  expect(mergeCourtHours([], [{ ...weekend, days: "Fri–Sat" }], [weekdays])).toBeNull();
 });

@@ -148,10 +148,18 @@ export async function deleteUserData(uid: string, db: DbLike): Promise<void> {
   }
 
   for (const court of await docsWhere(db, "courts", "editedBy", uid)) {
-    if (court.updateTime) {
-      await court.ref.update({ editedBy: null }, { lastUpdateTime: court.updateTime });
-    } else {
-      await court.ref.update({ editedBy: null });
+    let snapshot = court;
+    for (let attempt = 0; snapshot.data()?.editedBy === uid; attempt++) {
+      try {
+        const precondition = snapshot.updateTime ? { lastUpdateTime: snapshot.updateTime } : undefined;
+        if (precondition) await court.ref.update({ editedBy: null }, precondition);
+        else await court.ref.update({ editedBy: null });
+        break;
+      } catch (error) {
+        const code = error && typeof error === "object" && "code" in error ? error.code : null;
+        if (attempt >= 4 || (code !== 9 && code !== 5)) throw error;
+        snapshot = await court.ref.get();
+      }
     }
   }
 

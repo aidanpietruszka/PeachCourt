@@ -151,3 +151,47 @@ test("retains an offline draft and saves it after reconnecting", async ({ page, 
   await expect(page.getByRole("status")).toHaveText("Court saved.");
   expect((await waitForDocument(path)).tennisCourts).toBe(8);
 });
+
+
+test("shows an error and retry button when courts fail to load", async ({ page }) => {
+  await resetData();
+  const admin = await createAuthUser("fail-load@test.com", "password123");
+  await seedTeamAccountsForDashboard([admin]);
+  await seedUserProfile(admin, { firstName: "Fail", lastName: "Load", onboardingDone: true });
+  const rules = readFileSync("firestore.rules", "utf8");
+  const denied = rules.replace(/(match \/courts\/\{courtId\} \{[^}]*allow read: if )[^;]+/, "$1false");
+  expect(denied).not.toBe(rules);
+  await setFirestoreRules(denied);
+  try {
+    await page.goto("/sign-in");
+    await page.getByLabel("Email").fill("fail-load@test.com");
+    await page.getByLabel("Password").fill("password123");
+    await page.getByRole("button", { name: "Sign in" }).click();
+    await page.getByRole("link", { name: "Data & users" }).click();
+    await page.getByRole("button", { name: "Court details" }).click();
+    await expect(page.getByRole("alert")).toContainText("Couldn't load courts. Check your connection and try again.");
+    await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
+  } finally {
+    await restoreFirestoreRules();
+  }
+});
+
+test("clears known switches while preserving an unchanged legacy schedule", async ({ page }) => {
+  const { id, ...court } = COURTS.beta;
+  await openEditor(page, () => seedLiveDocument(`courts/${id}`, {
+    ...court, hasLights: true, pickleballLines: false, openingHours: [null],
+  }));
+  for (const label of ["Lights", "Pickleball lines"]) {
+    await page.getByRole("group", { name: label, exact: true }).getByRole("button", { name: "Unknown" }).click();
+  }
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await expect(page.getByRole("status")).toHaveText("Court saved.");
+  expect(await waitForDocument(`courts/${id}`)).toMatchObject({ hasLights: null, pickleballLines: null, openingHours: [null] });
+  await page.reload();
+  await page.getByRole("button", { name: "Court details" }).click();
+  await page.getByRole("button", { name: /Beta Park/ }).click();
+  for (const label of ["Lights", "Pickleball lines"]) {
+    await expect(page.getByRole("group", { name: label, exact: true }).getByRole("button", { name: "Unknown" })).toHaveAttribute("aria-pressed", "true");
+  }
+  await expect(page.getByRole("button", { name: /Beta Park/ })).toContainText("Hours, Lights");
+});
