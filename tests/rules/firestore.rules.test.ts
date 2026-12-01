@@ -769,6 +769,21 @@ describe("matches: joining and leaving", () => {
     );
   });
 
+  it("R-66b host cannot add a different player to removedUids than the one removed from playerUids", async () => {
+    await seed(
+      "matches/m1",
+      matchData("alice", { playerUids: ["bob", "cara"], playerNames: ["Bob", "Cara"], removedUids: [] }),
+    );
+    await assertFails(
+      updateDoc(doc(asUser("alice"), "matches/m1"), {
+        playerUids: ["cara"],
+        playerNames: ["Cara"],
+        removedUids: ["dan"],
+        status: "open",
+      }),
+    );
+  });
+
   it("R-67 non-host cannot remove a player via removedUids", async () => {
     await seed(
       "matches/m1",
@@ -967,6 +982,16 @@ describe("events", () => {
           skillLevel: "advanced",
           spotsTotal: 3,
         }),
+      ),
+    );
+  });
+
+  it("R-48b check_out with null timeToCheckIn is denied (legacy checkin guard)", async () => {
+    await seed("users/alice", { firstName: "Alice" });
+    await assertFails(
+      addDoc(
+        collection(asUser("alice"), "events"),
+        eventData("alice", "check_out", { courtId: "court-1", timeToCheckIn: null, distance: 40 }),
       ),
     );
   });

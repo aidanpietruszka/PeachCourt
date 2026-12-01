@@ -57,6 +57,20 @@ describe("SAC-61 dashboard access verification", () => {
     expect(mocks.status).toHaveBeenLastCalledWith("signed-out");
   });
 
+  it("stays in loading when a cached snapshot arrives before server verification while online", () => {
+    observeAuth()({ uid: "admin" });
+    const update = mocks.listen.mock.calls[0][2];
+    const confirmed = membership({ uids: ["admin"] });
+    const cached = { ...confirmed, metadata: { ...confirmed.metadata, fromCache: true } };
+    vi.stubGlobal("navigator", { onLine: true });
+    try {
+      update(cached);
+      expect(mocks.status).not.toHaveBeenCalledWith("check-failed");
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("preserves an already verified editor while offline without trusting an initial cached membership", () => {
     observeAuth()({ uid: "admin" });
     const update = mocks.listen.mock.calls[0][2];

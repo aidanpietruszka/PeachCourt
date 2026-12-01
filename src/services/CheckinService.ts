@@ -112,7 +112,7 @@ export const CheckinService = {
           uid,
           courtId: previous.courtId,
           timestamp: checkedInAt,
-          timeToCheckIn: previous.timeToCheckIn ?? null,
+          timeToCheckIn: previous.timeToCheckIn ?? 0,
           distance: previous.distance ?? null,
         });
       }
@@ -187,7 +187,7 @@ export const CheckinService = {
           uid,
           courtId: checkin.courtId,
           timestamp: checkedOutAt,
-          timeToCheckIn: checkin.timeToCheckIn ?? null,
+          timeToCheckIn: checkin.timeToCheckIn ?? 0,
           distance: checkin.distance ?? null,
         });
       }
@@ -358,7 +358,7 @@ export const CheckinService = {
           uid,
           courtId: previous.courtId,
           timestamp: checkedInAt,
-          timeToCheckIn: previous.timeToCheckIn ?? null,
+          timeToCheckIn: previous.timeToCheckIn ?? 0,
           distance: previous.distance ?? null,
         });
       }
