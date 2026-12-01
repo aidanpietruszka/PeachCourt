@@ -1,4 +1,5 @@
 import { addDoc, collection, Timestamp } from "firebase/firestore";
+import { isStandaloneDisplay } from "../utils/notifications";
 import { auth, db } from "./firebase";
 
 export type ClientErrorType =
@@ -26,6 +27,7 @@ function deviceName(ua: string): string {
 }
 
 function browserName(ua: string): string {
+  if (deviceName(ua) === "iPhone" && isStandaloneDisplay()) return "Home Screen";
   if (/Edg\//.test(ua)) return "Edge";
   if (/Chrome\//.test(ua)) return "Chrome";
   if (/Firefox\//.test(ua)) return "Firefox";

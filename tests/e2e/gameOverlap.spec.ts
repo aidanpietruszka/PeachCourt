@@ -1,14 +1,17 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import {
   checkIn,
   COURTS,
   gameCard,
   ionButton,
   joinGame,
+  loggedEvents,
   newUser,
+  onboardedPlayer,
   openCourt,
   postGame,
   resetData,
+  seedLiveDocument,
   visibleText,
 } from "./support";
 
@@ -353,4 +356,90 @@ test("E2E-48 non-conflicting users see no conflict note", async ({
   await a.context.close();
   await b.context.close();
   await c.context.close();
+});
+
+test("logs game_overlap_blocked once per game per session on Join and Post game", async ({ browser }) => {
+  const player = await onboardedPlayer(browser, "Ana");
+  const { context, page, uid } = player;
+  const tomorrow = new Date();
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  tomorrow.setHours(10, 0, 0, 0);
+  const base = {
+    courtId: COURTS.alpha.id, courtName: COURTS.alpha.name, sport: "tennis", format: "singles",
+    skillLevel: "any", spotsTotal: 1, playerUids: [], playerNames: [], removedUids: [], status: "open",
+    createdAt: new Date(),
+  };
+  for (const [id, hostUid, hostName, offset] of [
+    ["own-first", uid, "Ana", 0], ["own-second", uid, "Ana", 120],
+    ["other-first", "ben", "Ben", 30], ["other-second", "bea", "Bea", 150],
+  ] as const) {
+    await seedLiveDocument(`matches/${id}`, { ...base, hostUid, hostName, startAt: new Date(tomorrow.getTime() + offset * 60_000) });
+  }
+
+  async function verifyEvents(action: "join" | "post", count: number) {
+    await expect.poll(async () => (await loggedEvents("game_overlap_blocked"))
+      .filter((event) => event.uid === uid && event.action === action))
+      .toEqual(Array.from({ length: count }, () => ({
+        uid, eventName: "game_overlap_blocked", courtId: COURTS.alpha.id, action, timestamp: expect.any(String),
+      })));
+  }
+
+  async function verifyBlockedJoins(tab: Page, count: number) {
+    for (const host of ["Ben", "Bea"]) {
+      const card = gameCard(tab, host);
+      await expect(card.locator(".match-conflict")).toBeVisible();
+      await expect(ionButton(card, "Join")).toHaveAttribute("aria-disabled", "true");
+    }
+    await verifyEvents("join", count);
+  }
+
+  async function verifyBlockedPosts(tab: Page, count: number) {
+    await ionButton(tab.locator("ion-footer"), "Post a game").click();
+    const form = tab.locator("ion-modal").filter({ visible: true }).last();
+    await form.locator("ion-select").nth(0).click();
+    await tab.locator("ion-popover").filter({ visible: true }).getByText("Tomorrow", { exact: true }).click();
+    const confirm = tab.locator('ion-modal[aria-label="Confirm game"]');
+    for (const time of ["10:30", "12:30", "10:30", "12:30"]) {
+      await form.locator('input[type="time"]').fill(time);
+      await ionButton(form, "Post game").click();
+      await expect(confirm.locator(".confirm-sheet__conflict")).toBeVisible();
+      await expect(confirm.getByRole("button", { name: "Post game", exact: true })).toBeDisabled();
+      await ionButton(confirm, "Go back").click();
+      await expect(confirm).toBeHidden();
+    }
+    await verifyEvents("post", count);
+  }
+
+  await openCourt(page, COURTS.alpha.name);
+  const courtUrl = page.url();
+  await verifyBlockedJoins(page, 2);
+  await page.reload();
+  await verifyBlockedJoins(page, 2);
+  await verifyBlockedPosts(page, 2);
+  const freshTab = await context.newPage();
+  await freshTab.goto(courtUrl);
+  await verifyBlockedJoins(freshTab, 4);
+  await verifyBlockedPosts(freshTab, 4);
+  await context.close();
+});
+
+test("full games and games one hour apart do not emit overlap telemetry", async ({ browser }) => {
+  const player = await onboardedPlayer(browser, "Ana");
+  const start = Date.now() + 3 * 60 * 60_000;
+  const base = {
+    courtId: COURTS.alpha.id, courtName: COURTS.alpha.name, sport: "tennis", format: "singles",
+    skillLevel: "any", spotsTotal: 1, playerUids: [], playerNames: [], removedUids: [], status: "open",
+    createdAt: new Date(),
+  };
+  await seedLiveDocument("matches/hosted", { ...base, hostUid: player.uid, hostName: "Ana", startAt: new Date(start) });
+  await seedLiveDocument("matches/full", {
+    ...base, hostUid: "full-host", hostName: "Full Host", startAt: new Date(start + 30 * 60_000),
+    playerUids: ["guest"], playerNames: ["Guest"], status: "full",
+  });
+  await seedLiveDocument("matches/boundary", { ...base, hostUid: "boundary-host", hostName: "Boundary Host", startAt: new Date(start + 60 * 60_000) });
+  await openCourt(player.page, COURTS.alpha.name);
+  await expect(gameCard(player.page, "Full Host").getByText("Full", { exact: true })).toBeVisible();
+  await expect(ionButton(gameCard(player.page, "Boundary Host"), "Join")).not.toHaveAttribute("aria-disabled", "true");
+  expect(await loggedEvents("game_overlap_blocked")).toEqual([]);
+  await player.context.close();
 });

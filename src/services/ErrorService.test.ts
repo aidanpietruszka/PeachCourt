@@ -110,6 +110,20 @@ describe("ErrorService field shape", () => {
     expect(entry.browser).toBe("Safari");
   });
 
+  it("records Home Screen when running standalone on iPhone", async () => {
+    vi.stubGlobal("navigator", {
+      userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Safari/604.1",
+      standalone: true,
+    });
+    vi.stubGlobal("location", { pathname: "/courts" });
+    vi.stubGlobal("window", { matchMedia: () => ({ matches: false }) });
+    const service = await loadService();
+    await service.logUnexpected(new Error("kaboom"));
+    const entry = lastWrite();
+    expect(entry.device).toBe("iPhone");
+    expect(entry.browser).toBe("Home Screen");
+  });
+
   it("U-269 derives device and browser from an Android Chrome user agent", async () => {
     setupBrowser(
       "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36",

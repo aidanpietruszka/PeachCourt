@@ -1928,4 +1928,77 @@ describe("sendAlertPush", () => {
     expect(deleted).toEqual([{ uid: "bob", token: "dead" }]);
     expect(events).toHaveLength(1);
   });
+
+  it("logs a systemErrors push_failed entry when push fails and removes invalid tokens", async () => {
+    const systemErrors: Record<string, unknown>[] = [];
+    const { deps, deleted } = makePushDeps({
+      tokens: ["dead", "temp"],
+      send: async () => ({
+        results: [
+          { success: false, invalidToken: true, errorCode: "messaging/registration-token-not-registered" },
+          { success: false, invalidToken: false, errorCode: "messaging/internal-error" },
+        ],
+      }),
+    });
+    await sendAlertPush(baseAlert, {
+      ...deps,
+      logSystemError: async (entry) => {
+        systemErrors.push(entry);
+      },
+    });
+    expect(deleted).toEqual([{ uid: "bob", token: "dead" }]);
+    expect(systemErrors).toHaveLength(2);
+    expect(systemErrors.find((entry) => entry.code === "messaging/registration-token-not-registered")).toMatchObject({
+      functionName: "sendAlertPush",
+      kind: "push_failed",
+      code: "messaging/registration-token-not-registered",
+      tokenRemoved: true,
+    });
+    expect(systemErrors.find((entry) => entry.code === "messaging/internal-error")).toMatchObject({
+      functionName: "sendAlertPush",
+      kind: "push_failed",
+      code: "messaging/internal-error",
+      tokenRemoved: false,
+    });
+    expect(systemErrors.find((entry) => entry.code === "messaging/registration-token-not-registered")).not.toHaveProperty("uid");
+  });
+});
+
+it("does not report an expired token as removed when the deletion fails", async () => {
+  const logSystemError = vi.fn(async () => {});
+  await expect(sendAlertPush({ recipientUid: "player", type: "new_game" }, {
+    getUser: async () => ({}),
+    getTokens: async () => ["expired"],
+    sendPush: async () => ({ results: [{ success: false, invalidToken: true }] }),
+    logEvent: async () => {},
+    deleteToken: async () => { throw new Error("Delete unavailable"); },
+    logSystemError,
+  })).rejects.toThrow("Delete unavailable");
+  expect(logSystemError).toHaveBeenCalledWith(expect.objectContaining({ tokenRemoved: false }));
+});
+
+it("records a rejected multicast operation as a failed push", async () => {
+  const logSystemError = vi.fn(async () => {});
+  await expect(sendAlertPush({ recipientUid: "player", type: "new_game" }, {
+    getUser: async () => ({}),
+    getTokens: async () => ["token"],
+    sendPush: async () => { throw new Error("Messaging unavailable"); },
+    logEvent: async () => {},
+    deleteToken: async () => {},
+    logSystemError,
+  })).rejects.toThrow("Messaging unavailable");
+  expect(logSystemError).toHaveBeenCalledWith(expect.objectContaining({ kind: "push_failed" }));
+});
+
+it("keeps send analytics when only the new health write fails", async () => {
+  const logEvent = vi.fn(async () => {});
+  await sendAlertPush({ recipientUid: "player", type: "new_game" }, {
+    getUser: async () => ({}),
+    getTokens: async () => ["working", "expired"],
+    sendPush: async () => ({ results: [{ success: true }, { success: false, invalidToken: true }] }),
+    logEvent,
+    deleteToken: async () => {},
+    logSystemError: async () => { throw new Error("Health write unavailable"); },
+  });
+  expect(logEvent).toHaveBeenCalledWith(expect.objectContaining({ eventName: "notification_sent" }));
 });
