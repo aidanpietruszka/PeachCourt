@@ -1,4 +1,5 @@
 import { ALERT_SETTING, alertTypeEnabled } from "./alertDefaults";
+import type { SystemErrorEntry } from "./systemHealth";
 
 export { ALERT_SETTING, alertTypeEnabled };
 
@@ -69,7 +70,7 @@ export type PushMessage = {
 };
 
 export type SendResult = {
-  results: Array<{ success: boolean; invalidToken?: boolean }>;
+  results: Array<{ success: boolean; invalidToken?: boolean; errorCode?: string }>;
 };
 
 export type PushDeps = {
@@ -78,6 +79,7 @@ export type PushDeps = {
   sendPush: (tokens: string[], message: PushMessage) => Promise<SendResult>;
   logEvent: (data: Record<string, unknown>) => Promise<void>;
   deleteToken: (uid: string, token: string) => Promise<void>;
+  logSystemError?: (entry: SystemErrorEntry) => Promise<void>;
 };
 
 function titleCase(value: string): string {
@@ -183,13 +185,33 @@ export async function sendAlertPush(
   const tokens = await deps.getTokens(alert.recipientUid);
   if (tokens.length === 0) return;
 
-  const result = await deps.sendPush(tokens, buildPushMessage(alert));
+  const logFailure = async (code: string, tokenRemoved: boolean, createdAt: Date) => {
+    try {
+      await deps.logSystemError?.({ functionName: "sendAlertPush", kind: "push_failed", code, tokenRemoved, createdAt });
+    } catch (error) {
+      console.error("Failed to record push health", error instanceof Error ? error.name : "unknown");
+    }
+  };
+  const result = await deps.sendPush(tokens, buildPushMessage(alert)).catch(async (error: unknown) => {
+    const code = typeof error === "object" && error !== null && "code" in error && typeof error.code === "string"
+      ? error.code : "send-failed";
+    await logFailure(code, false, new Date());
+    throw error;
+  });
+  const now = new Date();
   await Promise.all(
-    result.results.map((r, index) =>
-      r.invalidToken
-        ? deps.deleteToken(alert.recipientUid, tokens[index])
-        : Promise.resolve(),
-    ),
+    result.results.map(async (r, index) => {
+      if (r.success) return;
+      let tokenRemoved = false;
+      try {
+        if (r.invalidToken) {
+          await deps.deleteToken(alert.recipientUid, tokens[index]);
+          tokenRemoved = true;
+        }
+      } finally {
+        await logFailure(r.errorCode || (r.invalidToken ? "invalid-token" : "send-failed"), tokenRemoved, now);
+      }
+    }),
   );
 
   await deps.logEvent({

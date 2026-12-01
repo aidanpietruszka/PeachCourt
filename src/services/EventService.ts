@@ -48,21 +48,39 @@ export interface AutoCheckinChange {
 }
 
 const sessionOpens = new Set<string>();
+const sessionOverlapBlocks = new Set<string>();
+
+async function recordSessionOnce(
+  cache: Set<string>,
+  storageKey: string,
+  write: () => Promise<void>,
+): Promise<void> {
+  if (cache.has(storageKey)) return;
+  try {
+    if (sessionStorage.getItem(storageKey)) return;
+  } catch {
+    cache.delete(storageKey);
+  }
+  cache.add(storageKey);
+  try {
+    await write();
+  } catch (error) {
+    cache.delete(storageKey);
+    throw error;
+  }
+  try {
+    sessionStorage.setItem(storageKey, "true");
+  } catch {
+    return;
+  }
+}
 
 export const EventService = {
   async recordAppOpened(uid: string): Promise<void> {
-    const key = `peachcourt-app-opened-${uid}`;
-    if (sessionOpens.has(uid)) return;
-    try {
-      if (sessionStorage.getItem(key)) return;
-    } catch {
-      sessionOpens.delete(uid);
-    }
-    sessionOpens.add(uid);
     const userAgent = navigator.userAgent;
     const platform = /iPhone|iPad|iPod/i.test(userAgent) || (/Macintosh/i.test(userAgent) && navigator.maxTouchPoints > 1)
       ? "ios" : /Android/i.test(userAgent) ? "android" : "other";
-    try {
+    await recordSessionOnce(sessionOpens, `peachcourt-app-opened-${uid}`, async () => {
       await addDoc(collection(db, "events"), {
         uid,
         eventName: "app_opened",
@@ -70,15 +88,7 @@ export const EventService = {
         platform,
         timestamp: Timestamp.now(),
       });
-    } catch (error) {
-      sessionOpens.delete(uid);
-      throw error;
-    }
-    try {
-      sessionStorage.setItem(key, "true");
-    } catch {
-      return;
-    }
+    });
   },
 
   async recordStillHereShown(courtId: string): Promise<void> {
@@ -145,5 +155,29 @@ export const EventService = {
     await logEvent(type === "location" ? "permission_location" : "permission_notifications", {
       granted,
     });
+  },
+
+  async recordOverlapBlocked(
+    courtId: string,
+    action: "join" | "post",
+    dedupeId: string,
+  ): Promise<void> {
+    const uid = await signedInUid();
+    if (!uid) {
+      return;
+    }
+    await recordSessionOnce(
+      sessionOverlapBlocks,
+      `peachcourt-overlap-${uid}-${action}-${dedupeId}`,
+      async () => {
+        await addDoc(collection(db, "events"), {
+          eventName: "game_overlap_blocked",
+          uid,
+          courtId,
+          action,
+          timestamp: Timestamp.now(),
+        });
+      },
+    );
   },
 };

@@ -24,6 +24,7 @@ import { useMyGames } from "../hooks/useMyGames";
 import { MatchService, SPOTS_BY_FORMAT } from "../services/MatchService";
 import { UserService } from "../services/UserService";
 import { ErrorService } from "../services/ErrorService";
+import { EventService } from "../services/EventService";
 import { playerMessage } from "../utils/playerMessage";
 import type {
   Court,
@@ -197,6 +198,30 @@ const MatchBoard: React.FC<MatchBoardProps> = ({
         : undefined;
     return filterMatches(upcomingMatches, filters, now, userLevel);
   }, [upcomingMatches, filters, now, profile]);
+
+  const blockedJoinIds = useMemo(() => {
+    if (!uid) return [];
+    return filteredMatches
+      .filter((match) =>
+        match.playerUids.length < match.spotsTotal &&
+        match.hostUid !== uid &&
+        !match.playerUids.includes(uid) &&
+        findConflict(match.startAt.toMillis(), myGames, now, match.id) !== null,
+      )
+      .map((match) => match.id);
+  }, [filteredMatches, myGames, now, uid]);
+
+  useEffect(() => {
+    for (const matchId of blockedJoinIds) {
+      void EventService.recordOverlapBlocked(court.id, "join", matchId).catch(() => undefined);
+    }
+  }, [blockedJoinIds, court.id]);
+
+  useEffect(() => {
+    if (isConfirmOpen && postConflict) {
+      void EventService.recordOverlapBlocked(court.id, "post", postConflict.id).catch(() => undefined);
+    }
+  }, [court.id, isConfirmOpen, postConflict]);
 
   const filterCount = activeFilterCount(filters);
 

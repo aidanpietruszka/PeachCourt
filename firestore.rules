@@ -408,6 +408,12 @@ service cloud.firestore {
             && request.resource.data.playerCount in [1, 2, 5, 9, 16]
           )
           || (
+            request.resource.data.eventName == 'game_overlap_blocked'
+            && request.resource.data.keys().hasOnly(['eventName', 'uid', 'timestamp', 'courtId', 'action'])
+            && request.resource.data.courtId is string
+            && request.resource.data.action in ['join', 'post']
+          )
+          || (
             request.resource.data.eventName == 'still_here_yes'
             && request.resource.data.courtId is string
             && request.resource.data.playerCount is int
@@ -492,6 +498,16 @@ service cloud.firestore {
           )
         );
       allow update, delete: if false;
+    }
+
+    match /systemHealth/{jobName} {
+      allow read: if isTeamMember();
+      allow write: if false;
+    }
+
+    match /systemErrors/{errorId} {
+      allow read: if isTeamMember();
+      allow write: if false;
     }
   }
 }

@@ -5,9 +5,43 @@ const DAY = 86_400_000;
 const dateKey = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" });
 const atlantaOffset = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", timeZoneName: "longOffset" });
 
-function atlantaMidnight(day: string) {
+export function atlantaMidnight(day: string) {
   const offset = atlantaOffset.formatToParts(new Date(`${day}T05:00:00Z`)).find((part) => part.type === "timeZoneName")?.value.slice(3);
   return Date.parse(`${day}T00:00:00${offset}`);
+}
+
+export function selectParticipantIds(
+  people: UsagePerson[],
+  rawEvents: UsageEvent[],
+  teamUids: Iterable<string>,
+  round: TestingRound,
+  days: number,
+  now: number,
+  since = -Infinity,
+) {
+  const team = new Set(teamUids);
+  const end = round === "sprint4" ? Math.min(now, SPRINT_5_START - 1) : now;
+  const firstDay = new Date(Date.parse(dateKey.format(end)) - (days - 1) * DAY).toISOString().slice(0, 10);
+  const start = Math.max(atlantaMidnight(firstDay), round === "sprint5" ? SPRINT_5_START : -Infinity, since);
+  const inRange = (timestamp: number) => Number.isFinite(timestamp) && timestamp >= start && timestamp <= end;
+  const selectedEvents = rawEvents.filter((event) => !team.has(event.uid) && inRange(event.timestamp));
+  return participantIdsForEvents(profilesIn(people, team), selectedEvents, inRange);
+}
+
+function profilesIn(people: UsagePerson[], team: Set<string>) {
+  return new Map(people.filter((person) => !team.has(person.uid)).map((person) => [person.uid, person]));
+}
+
+function participantIdsForEvents(profiles: Map<string, UsagePerson>, selectedEvents: UsageEvent[], inRange: (timestamp: number) => boolean) {
+  const selectedIds = new Set(selectedEvents.map((event) => event.uid));
+  for (const person of profiles.values()) {
+    if (person.signedUpAt !== null && inRange(person.signedUpAt)) selectedIds.add(person.uid);
+  }
+  const ordered = [...selectedIds].sort((a, b) =>
+    (profiles.get(a)?.signedUpAt ?? Infinity) - (profiles.get(b)?.signedUpAt ?? Infinity) || a.localeCompare(b),
+  );
+  const width = Math.max(2, String(ordered.length).length);
+  return new Map(ordered.map((uid, i) => [uid, `P${String(i + 1).padStart(width, "0")}`]));
 }
 
 export type TestingRound = "sprint4" | "sprint5" | "all";
@@ -38,20 +72,12 @@ export function selectUsage(
   const start = Math.max(atlantaMidnight(firstDay), round === "sprint5" ? SPRINT_5_START : -Infinity, since);
   const inRange = (timestamp: number) => Number.isFinite(timestamp) && timestamp >= start && timestamp <= end;
   const selectedEvents = rawEvents.filter((event) => !team.has(event.uid) && inRange(event.timestamp));
-  const selectedIds = new Set(selectedEvents.map((event) => event.uid));
-  const profiles = new Map(people.filter((person) => !team.has(person.uid)).map((person) => [person.uid, person]));
-  for (const person of profiles.values()) {
-    if (person.signedUpAt !== null && inRange(person.signedUpAt)) selectedIds.add(person.uid);
-  }
-  const ordered = [...selectedIds].sort((a, b) =>
-    (profiles.get(a)?.signedUpAt ?? Infinity) - (profiles.get(b)?.signedUpAt ?? Infinity) || a.localeCompare(b),
-  );
-  const width = Math.max(2, String(ordered.length).length);
-  const ids = new Map(ordered.map((uid, i) => [uid, `P${String(i + 1).padStart(width, "0")}`]));
-  const participants = ordered.map((uid) => {
+  const profiles = profilesIn(people, team);
+  const ids = participantIdsForEvents(profiles, selectedEvents, inRange);
+  const participants = [...ids].map(([uid, id]) => {
     const person = profiles.get(uid);
     return {
-      id: ids.get(uid)!,
+      id,
       signedUpAt: person?.signedUpAt ?? null,
       method: person?.method ?? "Unknown",
       variant: person?.variant,

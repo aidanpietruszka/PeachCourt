@@ -2068,6 +2068,7 @@ describe("usage and engagement events", () => {
     ["app_opened", { displayMode: "standalone", platform: "ios" }],
     ["still_here_shown", { courtId: "court-1" }],
     ["still_here_changed", { courtId: "court-1", playerCount: 5 }],
+    ["game_overlap_blocked", { courtId: "court-1", action: "join" }],
   ])("accepts the exact %s payload only after a profile exists", async (name, fields) => {
     const db = collection(asUser("alice"), "events");
     await assertFails(addDoc(db, { uid: "alice", eventName: name, timestamp: Timestamp.now(), ...fields }));
@@ -2078,5 +2079,30 @@ describe("usage and engagement events", () => {
       const incomplete = Object.fromEntries(Object.entries(fields).filter(([key]) => key !== missing));
       await assertFails(addDoc(db, { uid: "alice", eventName: name, timestamp: Timestamp.now(), ...incomplete }));
     }
+  });
+
+  it("game_overlap_blocked accepts post action and rejects invalid action", async () => {
+    await seed("users/alice", { firstName: "Alice" });
+    const db = collection(asUser("alice"), "events");
+    await assertSucceeds(addDoc(db, { uid: "alice", eventName: "game_overlap_blocked", timestamp: Timestamp.now(), courtId: "court-1", action: "post" }));
+    await assertFails(addDoc(db, { uid: "alice", eventName: "game_overlap_blocked", timestamp: Timestamp.now(), courtId: "court-1", action: "delete" }));
+  });
+});
+
+describe("systemHealth and systemErrors", () => {
+  it("allows team members to read and denies player reads and all client writes", async () => {
+    await seed("config/teamAccounts", { uids: ["admin"] });
+    await seed("systemHealth/deleteExpiredChatsCron", { lastRunAt: Timestamp.now(), status: "ok", error: null });
+    await seed("systemErrors/err-1", { functionName: "sendAlertPush", kind: "push_failed", code: "invalid", tokenRemoved: true, createdAt: Timestamp.now() });
+
+    await assertSucceeds(getDoc(doc(asUser("admin"), "systemHealth/deleteExpiredChatsCron")));
+    await assertSucceeds(getDoc(doc(asUser("admin"), "systemErrors/err-1")));
+    await assertFails(getDoc(doc(asUser("player"), "systemHealth/deleteExpiredChatsCron")));
+    await assertFails(getDoc(doc(asUser("player"), "systemErrors/err-1")));
+
+    await assertFails(setDoc(doc(asUser("admin"), "systemHealth/job"), { lastRunAt: Timestamp.now(), status: "ok", error: null }));
+    await assertFails(addDoc(collection(asUser("admin"), "systemErrors"), { functionName: "x", kind: "function_error", code: "e", tokenRemoved: false, createdAt: Timestamp.now() }));
+    await assertFails(setDoc(doc(asUser("player"), "systemHealth/job"), { lastRunAt: Timestamp.now(), status: "ok", error: null }));
+    await assertFails(addDoc(collection(asUser("player"), "systemErrors"), { functionName: "x", kind: "function_error", code: "e", tokenRemoved: false, createdAt: Timestamp.now() }));
   });
 });
