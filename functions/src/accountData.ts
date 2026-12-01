@@ -68,12 +68,15 @@ export async function deleteUserData(uid: string, db: DbLike): Promise<void> {
   for (const d of hostedSnap.docs) {
     const playerUids: string[] = (d.data().playerUids as string[]) ?? [];
     const playerNames: string[] = (d.data().playerNames as string[]) ?? [];
+    const spotsTotal = d.data().spotsTotal as number;
     if (playerUids.length > 0) {
+      const newPlayerUids = playerUids.slice(1);
       await d.ref.update({
         hostUid: playerUids[0],
         hostName: playerNames[0] ?? "",
-        playerUids: playerUids.slice(1),
+        playerUids: newPlayerUids,
         playerNames: playerNames.slice(1),
+        status: newPlayerUids.length >= spotsTotal ? "full" : "open",
       });
     } else {
       await d.ref.delete();
@@ -88,13 +91,16 @@ export async function deleteUserData(uid: string, db: DbLike): Promise<void> {
   for (const d of joinedSnap.docs) {
     const playerUids: string[] = (d.data().playerUids as string[]) ?? [];
     const playerNames: string[] = (d.data().playerNames as string[]) ?? [];
+    const spotsTotal = d.data().spotsTotal as number;
     const index = playerUids.indexOf(uid);
     if (index === -1) {
       continue;
     }
+    const newPlayerUids = playerUids.filter((_, i) => i !== index);
     await d.ref.update({
-      playerUids: playerUids.filter((_, i) => i !== index),
+      playerUids: newPlayerUids,
       playerNames: playerNames.filter((_, i) => i !== index),
+      status: newPlayerUids.length >= spotsTotal ? "full" : "open",
     });
   }
 

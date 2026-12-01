@@ -295,7 +295,7 @@ describe("handleDeleteAccount", () => {
   it("F-11 hosted game with one other player passes host and removes that player from array", async () => {
     const gameRef = makeRef();
     const gameSnap = makeSnap(
-      { hostUid: "uid1", hostName: "Me", playerUids: ["uid2"], playerNames: ["Bob"] },
+      { hostUid: "uid1", hostName: "Me", playerUids: ["uid2"], playerNames: ["Bob"], spotsTotal: 1 },
       gameRef,
     );
     const db = makeDb({
@@ -311,6 +311,7 @@ describe("handleDeleteAccount", () => {
     expect(updateArg.hostName).toBe("Bob");
     expect(updateArg.playerUids).toEqual([]);
     expect(updateArg.playerNames).toEqual([]);
+    expect(updateArg.status).toBe("open");
     expect(gameRef.delete).not.toHaveBeenCalled();
   });
 
@@ -322,6 +323,7 @@ describe("handleDeleteAccount", () => {
         hostName: "Me",
         playerUids: ["uid2", "uid3"],
         playerNames: ["Bob", "Cara"],
+        spotsTotal: 3,
       },
       gameRef,
     );
@@ -337,6 +339,29 @@ describe("handleDeleteAccount", () => {
     expect(updateArg.hostName).toBe("Bob");
     expect(updateArg.playerUids).toEqual(["uid3"]);
     expect(updateArg.playerNames).toEqual(["Cara"]);
+    expect(updateArg.status).toBe("open");
+  });
+
+  it("F-12b full game becomes open when host deletes their account", async () => {
+    const gameRef = makeRef();
+    const gameSnap = makeSnap(
+      {
+        hostUid: "uid1", hostName: "Me",
+        playerUids: ["uid2"], playerNames: ["Bob"],
+        spotsTotal: 1, status: "full",
+      },
+      gameRef,
+    );
+    const db = makeDb({
+      matches: { whereDocs: [gameSnap] },
+      checkins: { whereDocs: [] },
+      activeCheckins: { docRef: makeRef() },
+      users: { docRef: makeRef() },
+    });
+    await handleDeleteAccount("uid1", db, makeAuth());
+    const updateArg = gameRef.update.mock.calls[0][0] as Record<string, unknown>;
+    expect(updateArg.playerUids).toEqual([]);
+    expect(updateArg.status).toBe("open");
   });
 
   it("F-13 joined game has uid removed from playerUids and playerNames stay aligned", async () => {
@@ -347,6 +372,7 @@ describe("handleDeleteAccount", () => {
         hostName: "Host",
         playerUids: ["uid3", "uid1"],
         playerNames: ["Cara", "Me"],
+        spotsTotal: 3,
       },
       joinedRef,
     );
@@ -356,6 +382,24 @@ describe("handleDeleteAccount", () => {
     const updateArg = joinedRef.update.mock.calls[0][0] as Record<string, unknown>;
     expect(updateArg.playerUids).toEqual(["uid3"]);
     expect(updateArg.playerNames).toEqual(["Cara"]);
+    expect(updateArg.status).toBe("open");
+  });
+
+  it("F-13b full game becomes open when a joined player deletes their account", async () => {
+    const joinedRef = makeRef();
+    const joinedSnap = makeSnap(
+      {
+        hostUid: "uid2", hostName: "Host",
+        playerUids: ["uid1"], playerNames: ["Me"],
+        spotsTotal: 1, status: "full",
+      },
+      joinedRef,
+    );
+    const db = makeDb({ matchesJoined: [joinedSnap] });
+    await handleDeleteAccount("uid1", db, makeAuth());
+    const updateArg = joinedRef.update.mock.calls[0][0] as Record<string, unknown>;
+    expect(updateArg.playerUids).toEqual([]);
+    expect(updateArg.status).toBe("open");
   });
 
   it("F-14 all checkin documents are deleted", async () => {

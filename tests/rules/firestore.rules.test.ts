@@ -971,6 +971,16 @@ describe("events", () => {
     );
   });
 
+  it("R-48b check_out with null timeToCheckIn is denied (legacy checkin guard)", async () => {
+    await seed("users/alice", { firstName: "Alice" });
+    await assertFails(
+      addDoc(
+        collection(asUser("alice"), "events"),
+        eventData("alice", "check_out", { courtId: "court-1", timeToCheckIn: null, distance: 40 }),
+      ),
+    );
+  });
+
   it("R-49 no one can read events", async () => {
     await seed(
       "events/e1",
