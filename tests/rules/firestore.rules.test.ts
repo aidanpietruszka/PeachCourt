@@ -1139,6 +1139,17 @@ describe("users", () => {
     await assertFails(setDoc(doc(asGuest(), "users/alice"), profile));
   });
 
+  it("R-44b a team member can read another user's profile but cannot overwrite it", async () => {
+    await seed("config/teamAccounts", { uids: ["admin"] });
+    await seed("users/alice", profile);
+    await assertSucceeds(getDoc(doc(asUser("admin"), "users/alice")));
+    await assertSucceeds(getDocs(collection(asUser("admin"), "users")));
+    await assertFails(getDocs(collection(asUser("bob"), "users")));
+    await assertFails(setDoc(doc(asUser("admin"), "users/alice"), { ...profile, firstName: "Edited" }));
+    await assertFails(updateDoc(doc(asUser("admin"), "users/alice"), { firstName: "Edited" }));
+    await assertFails(deleteDoc(doc(asUser("admin"), "users/alice")));
+  });
+
 });
 
 describe("users/fcmTokens", () => {
@@ -1499,7 +1510,26 @@ describe("config/teamAccounts", () => {
   });
 
   it("R-85 player cannot write teamAccounts", async () => {
-    await assertFails(setDoc(doc(asUser("alice"), "config/teamAccounts"), { uids: ["alice"] }));
+    await seed("config/teamAccounts", { uids: ["alice"] });
+    await assertFails(setDoc(doc(asUser("bob"), "config/teamAccounts"), { uids: ["alice", "bob"] }));
+    await assertFails(updateDoc(doc(asUser("bob"), "config/teamAccounts"), { uids: ["alice", "bob"] }));
+  });
+
+  it("R-85b team member can add or remove another uid in teamAccounts", async () => {
+    await seed("config/teamAccounts", { uids: ["alice"] });
+    await assertSucceeds(updateDoc(doc(asUser("alice"), "config/teamAccounts"), { uids: ["alice", "bob"] }));
+    await assertSucceeds(updateDoc(doc(asUser("alice"), "config/teamAccounts"), { uids: ["alice"] }));
+  });
+
+  it("R-85c team member cannot remove themselves, write extra fields, write non-list uids, or delete teamAccounts", async () => {
+    await seed("config/teamAccounts", { uids: ["alice", "bob"] });
+    await assertFails(updateDoc(doc(asUser("alice"), "config/teamAccounts"), { uids: ["bob"] }));
+    await assertFails(setDoc(doc(asUser("alice"), "config/teamAccounts"), { uids: ["bob"] }));
+    await assertFails(updateDoc(doc(asUser("alice"), "config/teamAccounts"), { uids: [] }));
+    await assertFails(updateDoc(doc(asUser("alice"), "config/teamAccounts"), { uids: ["alice"], extra: true }));
+    await assertFails(updateDoc(doc(asUser("alice"), "config/teamAccounts"), { uids: "alice" }));
+    await assertFails(deleteDoc(doc(asUser("alice"), "config/teamAccounts")));
+    await assertFails(updateDoc(doc(asGuest(), "config/teamAccounts"), { uids: ["alice"] }));
   });
 });
 
