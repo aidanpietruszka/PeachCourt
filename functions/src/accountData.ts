@@ -1,6 +1,8 @@
+import type { Timestamp } from "firebase-admin/firestore";
+
 export type DocRef = {
   delete: () => Promise<unknown>;
-  update: (data: Record<string, unknown>) => Promise<unknown>;
+  update: (data: Record<string, unknown>, precondition?: { lastUpdateTime: Timestamp }) => Promise<unknown>;
   get: () => Promise<DocSnap>;
 };
 
@@ -8,6 +10,7 @@ export type DocSnap = {
   ref: DocRef;
   data: () => Record<string, unknown>;
   exists?: boolean;
+  updateTime?: Timestamp;
 };
 
 type Query = { get: () => Promise<{ docs: DocSnap[] }> };
@@ -142,6 +145,14 @@ export async function deleteUserData(uid: string, db: DbLike): Promise<void> {
   const teamUids = ((teamSnap.data() ?? {}).uids as string[] | undefined) ?? [];
   if (teamUids.includes(uid)) {
     await teamRef.update({ uids: teamUids.filter((id) => id !== uid) });
+  }
+
+  for (const court of await docsWhere(db, "courts", "editedBy", uid)) {
+    if (court.updateTime) {
+      await court.ref.update({ editedBy: null }, { lastUpdateTime: court.updateTime });
+    } else {
+      await court.ref.update({ editedBy: null });
+    }
   }
 
   await db.recursiveDelete(db.collection("users").doc(uid));

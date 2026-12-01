@@ -1,0 +1,18 @@
+.layout { display: grid; grid-template-columns: minmax(205px, 30%) minmax(0, 1fr); gap: 14px; margin-top: 16px; align-items: start; }
+.layout label { display: grid; gap: 4px; font-size: 13px; color: #555962; }
+.layout input { min-width: 0; width: 100%; box-sizing: border-box; background: #f0f0f4; border: 1px solid transparent; border-radius: 7px; padding: 8px; color: #171717; }
+.layout button { cursor: pointer; border: 1px solid #d9dedf; border-radius: 7px; padding: 6px 9px; background: #fff; color: #171717; }
+.layout button:disabled { cursor: default; opacity: .55; }
+.layout button[aria-pressed="true"] { background: #dff1eb; color: #145747; font-weight: 650; }
+.list { list-style: none; margin: 8px 0 0; padding: 0; max-height: 460px; overflow: auto; }
+.list button { display: grid; width: 100%; text-align: left; border-color: transparent; }
+.list small { color: #805300; margin-top: 3px; }
+.fields { border: 0; margin: 12px 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.hours { grid-column: 1 / -1; }
+.hours h4 { margin: 0 0 5px; font-size: 14px; }
+.hour { display: grid; grid-template-columns: 1.4fr 1fr 1fr auto; gap: 8px; align-items: end; margin-bottom: 8px; }
+.options { border: 0; margin: 6px 0; padding: 0; display: flex; gap: 4px; }
+.options legend { font-size: 13px; color: #555962; }
+.actions { display: flex; gap: 8px; margin-top: 12px; }
+.actions button[type="submit"] { background: #087a65; color: #fff; }
+@media (max-width: 950px) { .layout { grid-template-columns: 1fr; } }

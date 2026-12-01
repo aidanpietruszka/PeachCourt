@@ -14,6 +14,7 @@ export function useAdminAuth(): AdminAuthStatus {
     let stopMembership: (() => void) | undefined;
     const stopAuth = onAuthStateChanged(auth, (user) => {
       const current = ++revision;
+      let verifiedAdmin = false;
       stopMembership?.();
       stopMembership = undefined;
       setStatus(user ? "loading" : "signed-out");
@@ -25,11 +26,12 @@ export function useAdminAuth(): AdminAuthStatus {
         (snapshot) => {
           if (current !== revision) return;
           if (snapshot.metadata.fromCache || snapshot.metadata.hasPendingWrites) {
-            setStatus("check-failed");
+            if (!verifiedAdmin || navigator.onLine || snapshot.metadata.hasPendingWrites) setStatus("check-failed");
             return;
           }
           const uids: unknown = snapshot.data()?.uids;
-          setStatus(Array.isArray(uids) && uids.includes(user.uid) ? "admin" : "no-access");
+          verifiedAdmin = Array.isArray(uids) && uids.includes(user.uid);
+          setStatus(verifiedAdmin ? "admin" : "no-access");
         },
         (error) => {
           if (current !== revision) return;

@@ -217,6 +217,7 @@ type DeleteDbConfig = {
   events?: ReturnType<typeof makeSnap>[];
   clientErrors?: ReturnType<typeof makeSnap>[];
   inPersonCounts?: ReturnType<typeof makeSnap>[];
+  courts?: ReturnType<typeof makeSnap>[];
   messages?: ReturnType<typeof makeSnap>[];
   chats?: ReturnType<typeof makeSnap>[];
 };
@@ -416,6 +417,14 @@ describe("handleDeleteAccount", () => {
     expect(eventRef.delete).toHaveBeenCalledOnce();
     expect(errorRef.delete).toHaveBeenCalledOnce();
     expect(countRef.delete).toHaveBeenCalledOnce();
+  });
+
+  it("removes court editor attribution while preserving the court", async () => {
+    const court = makeRef();
+    const db = makeDb({ courts: [makeSnap({ editedBy: "uid1", name: "Court" }, court)] });
+    await handleDeleteAccount("uid1", db, makeAuth());
+    expect(court.update).toHaveBeenCalledExactlyOnceWith({ editedBy: null });
+    expect(court.delete).not.toHaveBeenCalled();
   });
 
   it("F-87 deletes chat messages found by the senderUid collection-group query", async () => {
