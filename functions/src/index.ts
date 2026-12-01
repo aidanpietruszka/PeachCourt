@@ -17,6 +17,7 @@ if (!getApps().length) {
 
 export { deleteAccount } from "./deleteAccount";
 export { usageAccounts } from "./usageAccounts";
+export { usersDirectory } from "./usersDirectory";
 export { handleMatchUpdated, handleMatchDeleted } from "./matchNotifications";
 export { handleGameCreated } from "./gameAlerts";
 export { sendGameReminders, reminderWindow } from "./gameReminders";
