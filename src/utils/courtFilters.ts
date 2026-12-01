@@ -113,7 +113,7 @@ export function saveFilters(
   }
 }
 
-function parseDayGroup(text: string): Set<number> | null {
+export function parseDayGroup(text: string): Set<number> | null {
   const value = text.trim();
   if (value === "Daily") {
     return new Set(DAY_NAMES.map((_, index) => index));

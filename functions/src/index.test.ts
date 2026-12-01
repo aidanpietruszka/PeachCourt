@@ -217,6 +217,7 @@ type DeleteDbConfig = {
   events?: ReturnType<typeof makeSnap>[];
   clientErrors?: ReturnType<typeof makeSnap>[];
   inPersonCounts?: ReturnType<typeof makeSnap>[];
+  courts?: ReturnType<typeof makeSnap>[];
   messages?: ReturnType<typeof makeSnap>[];
   chats?: ReturnType<typeof makeSnap>[];
 };
@@ -416,6 +417,33 @@ describe("handleDeleteAccount", () => {
     expect(eventRef.delete).toHaveBeenCalledOnce();
     expect(errorRef.delete).toHaveBeenCalledOnce();
     expect(countRef.delete).toHaveBeenCalledOnce();
+  });
+
+  it("does not touch a court attributed to a different admin", async () => {
+    const court = makeRef();
+    const db = makeDb({ courts: [makeSnap({ editedBy: "other-admin", name: "Court" }, court)] });
+    await handleDeleteAccount("uid1", db, makeAuth());
+    expect(court.update).not.toHaveBeenCalled();
+    expect(court.delete).not.toHaveBeenCalled();
+  });
+
+  it("removes court editor attribution while preserving the court", async () => {
+    const court = makeRef();
+    const db = makeDb({ courts: [makeSnap({ editedBy: "uid1", name: "Court" }, court)] });
+    await handleDeleteAccount("uid1", db, makeAuth());
+    expect(court.update).toHaveBeenCalledExactlyOnceWith({ editedBy: null });
+    expect(court.delete).not.toHaveBeenCalled();
+  });
+
+  it("finishes deletion if another admin takes over court attribution before cleanup", async () => {
+    const court = makeRef({ editedBy: "new-admin" });
+    court.update.mockRejectedValueOnce(Object.assign(new Error("Court changed"), { code: 9 }));
+    const snapshot = { ...makeSnap({ editedBy: "uid1" }, court), updateTime: {} as NonNullable<import("./accountData").DocSnap["updateTime"]> };
+    const auth = makeAuth();
+    await handleDeleteAccount("uid1", makeDb({ courts: [snapshot] }), auth);
+    expect(court.update).toHaveBeenCalledOnce();
+    expect(court.get).toHaveBeenCalledOnce();
+    expect(auth.deleteUser).toHaveBeenCalledWith("uid1");
   });
 
   it("F-87 deletes chat messages found by the senderUid collection-group query", async () => {

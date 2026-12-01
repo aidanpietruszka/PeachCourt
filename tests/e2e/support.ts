@@ -386,7 +386,8 @@ type ReadValue =
   | number
   | boolean
   | null
-  | Array<string | number | boolean | null>;
+  | ReadValue[]
+  | { [field: string]: ReadValue };
 
 type StoredValue = {
   stringValue?: string;
@@ -395,15 +396,19 @@ type StoredValue = {
   timestampValue?: string;
   nullValue?: null;
   arrayValue?: { values?: StoredValue[] };
+  mapValue?: { fields?: Record<string, StoredValue> };
 };
 
 function readStoredValue(value: StoredValue): ReadValue {
   if (value.integerValue !== undefined) return Number(value.integerValue);
   if (value.booleanValue !== undefined) return value.booleanValue;
   if (value.timestampValue !== undefined) return value.timestampValue;
+  if (value.mapValue !== undefined) return Object.fromEntries(
+    Object.entries(value.mapValue.fields ?? {}).map(([key, field]) => [key, readStoredValue(field)]),
+  );
   if (value.arrayValue !== undefined) {
     return (value.arrayValue.values ?? []).map(
-      (v) => readStoredValue(v) as string | number | boolean | null,
+      readStoredValue,
     );
   }
   return value.stringValue ?? null;
@@ -1161,7 +1166,7 @@ export async function waitForEvent(
   throw new Error(`Event never logged: ${eventName}`);
 }
 
-export async function onboardedPlayer(browser: Browser, name: string, standalone = false) {
+export async function onboardedPlayer(browser: Browser, name: string, standalone = false, browserOptions = deviceContextOptions()) {
   const email = `${name.toLowerCase()}@test.dev`;
   const password = "secret123";
   const response = await fetch(
@@ -1180,7 +1185,7 @@ export async function onboardedPlayer(browser: Browser, name: string, standalone
     autoCheckin: false, locationEnabled: true,
   });
   const context = await browser.newContext({
-    baseURL: APP_URL, ...deviceContextOptions(), geolocation: PIEDMONT_PARK, permissions: ["geolocation"],
+    baseURL: APP_URL, ...browserOptions, geolocation: PIEDMONT_PARK, permissions: ["geolocation"],
   });
   await stubMapTiles(context);
   if (standalone) await setStandalone(context);

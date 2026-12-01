@@ -2083,13 +2083,42 @@ describe("admin dashboard access (G1)", () => {
       reservationInfo: null,
     };
     await seed(path, court);
+    const legacyPath = "courts/legacy";
+    await seed(legacyPath, { ...court, surfaces: ["hard"] });
+    await assertSucceeds(updateDoc(doc(asUser("admin"), legacyPath), {
+      hasLights: false, editedBy: "admin", editedAt: serverTimestamp(),
+    }));
     const name = "Updated Court";
     await assertFails(updateDoc(doc(asUser("player"), path), { name }));
     const adminCourt = doc(asUser("admin"), path);
     await assertFails(updateDoc(adminCourt, { tennisCourts: -1 }));
     await assertFails(updateDoc(adminCourt, { openingHours: "all day" }));
+    await assertFails(updateDoc(adminCourt, { openingHours: [court.openingHours[0], { days: "Funday", open: "09:00", close: "20:00" }] }));
+    await assertFails(updateDoc(adminCourt, { hasLights: "Yes" }));
+    await assertFails(updateDoc(adminCourt, { surfaces: [2] }));
+    await assertFails(updateDoc(adminCourt, { walkOnRules: "New policy" }));
+    await assertFails(updateDoc(adminCourt, { editedBy: "player", editedAt: serverTimestamp() }));
+    await assertFails(updateDoc(adminCourt, { openingHours: null }));
+    await assertFails(updateDoc(adminCourt, { openingHours: null, editedBy: "admin", editedAt: Timestamp.fromMillis(1) }));
+    for (const invalid of [
+      { tennisCourts: 1.5 }, { pickleballCourts: -1 }, { pickleballLines: 0 },
+      { hasLights: "Yes" }, { walkOnRules: 42 }, { reservationInfo: [] }, { surfaces: [2] }, { surfaces: ["Gravel"] },
+      { openingHours: [{ days: "Funday", open: "09:00", close: "23:00" }] },
+      { openingHours: [{ days: "Daily", open: "24:00", close: "23:00" }] },
+    ]) {
+      await assertFails(updateDoc(adminCourt, { ...invalid, editedBy: "admin", editedAt: serverTimestamp() }));
+    }
+    await assertFails(updateDoc(adminCourt, {
+      openingHours: [{ days: "Daily", open: "22:00", close: "09:00" }],
+      editedBy: "admin", editedAt: serverTimestamp(),
+    }));
+    const hours = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((days) => ({ days, open: "08:00", close: "20:00" }));
+    await assertSucceeds(updateDoc(adminCourt, { openingHours: hours, editedBy: "admin", editedAt: serverTimestamp() }));
+    const saved = (await getDoc(adminCourt)).data();
+    await assertFails(updateDoc(adminCourt, { openingHours: [...hours, hours[0]], editedBy: "admin", editedAt: serverTimestamp() }));
+    expect((await getDoc(adminCourt)).data()).toEqual(saved);
     await assertSucceeds(updateDoc(adminCourt, { name }));
-    expect((await getDoc(adminCourt)).data()).toEqual({ ...court, name });
+    expect((await getDoc(adminCourt)).data()).toMatchObject({ ...court, name, openingHours: hours, editedBy: "admin", editedAt: expect.any(Timestamp) });
   });
 });
 

@@ -1,3 +1,4 @@
+import { CourtDetailsEditor } from "./CourtDetailsEditor";
 import { useEffect, useMemo, useState } from "react";
 import { collection, doc, getDocFromServer, getDocsFromServer, runTransaction, Timestamp } from "firebase/firestore";
 import { httpsCallable } from "firebase/functions";
@@ -134,7 +135,7 @@ export function UsersPage() {
       <header className={usageStyles.header}>
         <div>
           <h2>Data &amp; users</h2>
-          <p>Players and team accounts. Changes apply immediately.</p>
+          <p>{tab === "courts" ? "Edit the details players see for each court." : "Players and team accounts."} Changes apply immediately.</p>
         </div>
         <div className={usageStyles.controls}>
           <div role="group" aria-label="Section">
@@ -144,10 +145,7 @@ export function UsersPage() {
         </div>
       </header>
       {tab === "courts" ? (
-        <section className={usageStyles.card}>
-          <h3>Court details</h3>
-          <p>Court details editor is coming in ticket 23.</p>
-        </section>
+        <CourtDetailsEditor editorNames={Object.fromEntries(rows.map((row) => [row.uid, row.name]))} />
       ) : failed ? (
         <section className={styles.alert} role="alert">
           <p>{dashboardError("load data and users")}</p>

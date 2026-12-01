@@ -129,7 +129,7 @@ test("data and users searches, filters, blocks self-removal, and updates G1/G3/G
 
     await page.getByRole("button", { name: "Court details", exact: true }).click();
     await expect(page.getByRole("button", { name: "Court details", exact: true })).toHaveAttribute("aria-pressed", "true");
-    await expect(page.getByText("Court details editor is coming in ticket 23.")).toBeVisible();
+    await expect(page.getByRole("searchbox", { name: "Search courts" })).toBeVisible();
     await expect(table).toHaveCount(0);
     await page.getByRole("button", { name: "Users", exact: true }).click();
     await expect(table).toBeVisible();
