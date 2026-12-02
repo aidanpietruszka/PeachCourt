@@ -441,7 +441,7 @@ const CourtDetailPage: React.FC = () => {
       await CheckinService.recordFeedback(answer);
       setToastMessage("Thanks for sharing your feedback.");
     } catch (error) {
-      console.error("Unable to save check-in feedback", error);
+      void ErrorService.logSaveFailed("save_feedback", error);
     }
   };
 
@@ -479,7 +479,7 @@ const CourtDetailPage: React.FC = () => {
       );
       setToastMessage("Thanks for your rating.");
     } catch (error) {
-      console.error("Unable to save trust rating", error);
+      void ErrorService.logSaveFailed("trust_rating", error);
     }
   };
 

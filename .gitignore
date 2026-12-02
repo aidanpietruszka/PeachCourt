@@ -44,6 +44,7 @@ firestore-debug.log
 /exports
 
 CLAUDE.md
+AGENTS.md
 
 /functions/node_modules
 /functions/lib

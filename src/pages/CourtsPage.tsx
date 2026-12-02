@@ -276,7 +276,7 @@ const CourtsPage: React.FC = () => {
       ) {
         awaySinceRef.current = null;
         void CheckinService.checkOut().catch((error: unknown) => {
-          console.error("Auto check-out failed", error);
+          void ErrorService.logSaveFailed("auto_check_out", error);
         });
         return;
       }
@@ -296,7 +296,7 @@ const CourtsPage: React.FC = () => {
         void CheckinService.autoCheckIn(courtId, dist)
           .then(() => setAutoBannerCourtId(courtId))
           .catch((error: unknown) => {
-            console.error("Auto check-in failed", error);
+            void ErrorService.logSaveFailed("auto_check_in", error);
           });
       }
     };

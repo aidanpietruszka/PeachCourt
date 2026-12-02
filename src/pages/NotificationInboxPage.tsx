@@ -82,7 +82,7 @@ const NotificationInboxPage: React.FC = () => {
   const handleMarkAllRead = () => {
     const unread = alerts.filter((a) => !a.read);
     void AlertService.markAllRead(unread).catch((err: unknown) => {
-      console.error("Unable to mark all read", err);
+      void ErrorService.logSaveFailed("mark_all_read", err);
     });
   };
 
@@ -95,7 +95,7 @@ const NotificationInboxPage: React.FC = () => {
       });
     });
     void AlertService.markRead(a.id).catch((err: unknown) => {
-      console.error("Unable to mark alert read", err);
+      void ErrorService.logSaveFailed("mark_alert_read", err);
     });
     if (a.type === "new_message" && a.gameId) {
       ionRouter.push(`/chats/${a.gameId}`, "forward");
