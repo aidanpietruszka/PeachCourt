@@ -72,7 +72,7 @@ const TabsLayout: React.FC = () => {
       });
     });
     void AlertService.markRead(bannerAlert.id).catch((err: unknown) => {
-      console.error("Unable to mark alert read", err);
+      void ErrorService.logSaveFailed("mark_alert_read", err);
     });
     if (bannerAlert.type === "new_message" && bannerAlert.gameId) {
       ionRouter.push(`/chats/${bannerAlert.gameId}`, "forward");
