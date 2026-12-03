@@ -13,11 +13,11 @@ PeachCourt is a pickleball and tennis court finder that shows live per-court pla
 - The app reads the `courts` collection to populate the map, reads `courtStatus` and `activeCheckins` for live player counts, and writes to `checkins` and `activeCheckins` when a player checks in.
 - Players post and join games by writing to the `matches` collection. The `onMatchCreated`, `onMatchUpdated`, and `onMatchDeleted` Cloud Functions create and manage `alerts` and `chats` documents; the app cannot create or delete those collections directly.
 - Chat messages are written by members of a game to `chats/{matchId}/messages`. The `deleteExpiredChatsCron` function (runs every 15 minutes) deletes chat documents 1 hour after the game ends.
-- The `gameRemindersCron` function (runs every 15 minutes) sends push reminders before scheduled games via FCM. FCM tokens are stored in `users/{uid}/fcmTokens`.
-- The `sendAlertPush` function delivers push notifications when an `alerts` document is created (`onAlertCreated`).
+- The `gameRemindersCron` function (runs every 15 minutes) creates reminder alerts before scheduled games; `onAlertCreated` then sends the push notification. FCM tokens are stored in `users/{uid}/fcmTokens`.
+- The `onAlertCreated` function sends the push notification through FCM when an `alerts` document is created.
 - The app writes analytics events to the `events` collection and client errors to `clientErrors`. Both are readable only by team members.
-- The dashboard reads `events`, `clientErrors`, `systemHealth`, `systemErrors`, `users`, `courts`, `matches`, and `inPersonCounts` to power its pages. All dashboard reads are gated by `isTeamMember()` in the Firestore security rules.
-- The `deleteAccount` callable function removes all data for a player across every collection.
+- The dashboard reads `events`, `clientErrors`, `systemHealth`, `systemErrors`, `users`, `courts`, and `matches` to power its pages; real in-person counts reach the dashboard as `in_person_count` events in `events`. The dashboard-only collections (`events`, `clientErrors`, `systemHealth`, `systemErrors`, `inPersonCounts`) are gated by `isTeamMember()` in the Firestore security rules.
+- The `deleteAccount` callable function removes the player's data: profile, check-ins, alerts, events, error logs, chat messages and team counts.
 - The `billingCutoff` function listens on the `billing-alerts` Pub/Sub topic and detaches billing when spend reaches the budget threshold. See [BILLING_CUTOFF.md](BILLING_CUTOFF.md).
 - `config/flags` stores feature flags, readable by signed-in users and writable only from the Firebase console.
 - `config/teamAccounts` stores the UIDs that identify team members; it gates all dashboard and admin operations.
@@ -106,6 +106,8 @@ Create a `.env.local` file in the repo root for the main app and a `.env.local` 
 | `npm run test.e2e.dashboard` | Playwright e2e for the dashboard against Desktop Chrome with emulators |
 | `npm run test.smoke.dashboard` | Dashboard Hosting smoke test: builds the dashboard, starts the Hosting emulator, and runs the smoke spec |
 | `npm run test.mutation` | StrykerJS mutation tests for the main app and Cloud Functions |
+| `npm run test.smoke` | Playwright smoke suite against the deployed production app (iPhone 14 and Pixel 7) |
+| `npm run export` | Exports anonymized event data to CSV files in `exports/`; requires `scripts/serviceAccountKey.json` |
 | `npm test` | Full suite: `test.push`, both e2e suites, and the dashboard Hosting smoke test |
 
 ## Deploy
@@ -126,4 +128,4 @@ The `billingCutoff` function requires one-time setup before it can protect again
 
 Only UIDs listed in `config/teamAccounts` can sign in to the operations dashboard. All dashboard-only Firestore collections (`events`, `clientErrors`, `systemHealth`, `systemErrors`, `inPersonCounts`) are readable only by team members.
 
-The app does not store location history. Geolocation is used only at the moment of check-in to compute distance to the court and is not persisted.
+The app uses device location to sort courts and for automatic check-in. Only the distance from the court at check-in is stored. Location history is not stored.
