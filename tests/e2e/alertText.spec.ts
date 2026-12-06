@@ -22,7 +22,7 @@ test("E2E-269 a new-game alert shows the D10 inbox title and body in the new for
   const anaUid = await getUidByEmail(ana.email);
 
   await openCourt(ben.page, COURTS.alpha.name);
-  await postGame(ben.page, { sport: "Tennis", skill: "Any level", time: "10:00" });
+  await postGame(ben.page, { skill: "Any level", time: "10:00" });
 
   await expect
     .poll(async () =>

@@ -123,7 +123,7 @@ test("E2E-114 settings page shows Alerts section with Notifications toggle", asy
 }) => {
   const { context, page } = await newUser(browser, "Sam");
   await page.goto("/settings");
-  await expect(page.getByText("Alerts")).toBeVisible();
+  await expect(page.getByText("Alerts", { exact: true })).toBeVisible();
   await expect(
     page.locator("ion-toggle[aria-label='Notifications']"),
   ).toBeVisible();

@@ -7,10 +7,11 @@ import { createAuthUser, seedTeamAccountsForDashboard } from "./support";
 
 test("hypotheses filters update Q1 through Q4 and the A/B switches", async ({ page }, info) => {
   await resetData();
-  const admin = await createAuthUser("hypotheses-admin@test.com", "password123");
-  const uid = await createAuthUser("hypotheses-player@test.com", "password123");
-  const offPlayer = await createAuthUser("hypotheses-off@test.com", "password123");
-  const noGroupPlayer = await createAuthUser("hypotheses-nogroup@test.com", "password123");
+  const signedUp = new Date("2026-11-30T12:00:00Z");
+  const admin = await createAuthUser("hypotheses-admin@test.com", "password123", signedUp);
+  const uid = await createAuthUser("hypotheses-player@test.com", "password123", signedUp);
+  const offPlayer = await createAuthUser("hypotheses-off@test.com", "password123", signedUp);
+  const noGroupPlayer = await createAuthUser("hypotheses-nogroup@test.com", "password123", signedUp);
   await seedTeamAccountsForDashboard([admin]);
   await seedUserProfile(uid, { firstName: "Player", locationEnabled: true, checkinVariant: "auto_on", autoCheckin: true });
   await seedUserProfile(offPlayer, { firstName: "Off", locationEnabled: true, checkinVariant: "auto_off", autoCheckin: true });

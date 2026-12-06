@@ -40,6 +40,8 @@ function mapProfile(data: DocumentData): UserProfile {
   };
 }
 
+const pendingVariantAssignments = new Map<string, Promise<CheckinVariant>>();
+
 export const UserService = {
   async saveProfile(uid: string, profile: UserProfile): Promise<void> {
     await setDoc(
@@ -54,9 +56,13 @@ export const UserService = {
     );
   },
 
-  async assignCheckinVariant(uid: string): Promise<CheckinVariant> {
+  assignCheckinVariant(uid: string): Promise<CheckinVariant> {
+    const pending = pendingVariantAssignments.get(uid);
+    if (pending) {
+      return pending;
+    }
     const ref = doc(db, "users", uid);
-    return runTransaction(db, async (transaction) => {
+    const assignment = runTransaction(db, async (transaction) => {
       const existing = (await transaction.get(ref)).data()?.checkinVariant;
       if (isCheckinVariant(existing)) {
         return existing;
@@ -64,7 +70,11 @@ export const UserService = {
       const variant = pickCheckinVariant();
       transaction.set(ref, { checkinVariant: variant }, { merge: true });
       return variant;
+    }).finally(() => {
+      pendingVariantAssignments.delete(uid);
     });
+    pendingVariantAssignments.set(uid, assignment);
+    return assignment;
   },
 
   async saveOnboardingPrefs(
