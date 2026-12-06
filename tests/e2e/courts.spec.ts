@@ -213,6 +213,9 @@ test("E2E-277 Copy address button shows 'Address copied.' toast", async ({
   browser,
 }) => {
   const { context, page } = await newUser(browser, "Sam");
+  if (test.info().project.name === "Android") {
+    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  }
   await openCourt(page, COURTS.alpha.name);
   await page.locator(".court-directions-btn").click();
   await page.getByRole("button", { name: "Copy address" }).click();

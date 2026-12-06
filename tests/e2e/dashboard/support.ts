@@ -6,6 +6,7 @@ const AUTH = `http://127.0.0.1:${process.env.E2E_AUTH_PORT ?? "9099"}`;
 export async function createAuthUser(
   email: string,
   password: string,
+  createdAt?: Date,
 ): Promise<string> {
   const response = await fetch(
     `${AUTH}/identitytoolkit.googleapis.com/v1/accounts:signUp?key=fake-key`,
@@ -26,6 +27,25 @@ export async function createAuthUser(
     throw new Error(
       `createAuthUser failed: ${JSON.stringify(body.error ?? body)}`,
     );
+  }
+  if (createdAt) {
+    const update = await fetch(
+      `${AUTH}/identitytoolkit.googleapis.com/v1/accounts:update?key=fake-key`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: "Bearer owner",
+        },
+        body: JSON.stringify({
+          localId: body.localId,
+          createdAt: String(createdAt.getTime()),
+        }),
+      },
+    );
+    if (!update.ok) {
+      throw new Error(`createAuthUser set createdAt failed: ${update.status}`);
+    }
   }
   return body.localId;
 }
