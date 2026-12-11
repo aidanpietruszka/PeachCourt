@@ -1,18 +1,26 @@
 import { useEffect, useState } from "react";
 
-function currentHeight(): number {
-  return window.visualViewport?.height ?? window.innerHeight;
+interface ViewportRect {
+  height: number;
+  offsetTop: number;
 }
 
-export function useVisualViewportHeight(): number {
-  const [height, setHeight] = useState(currentHeight);
+function currentRect(): ViewportRect {
+  return {
+    height: window.visualViewport?.height ?? window.innerHeight,
+    offsetTop: window.visualViewport?.offsetTop ?? 0,
+  };
+}
+
+export function useVisualViewportHeight(): ViewportRect {
+  const [rect, setRect] = useState(currentRect);
 
   useEffect(() => {
     const viewport = window.visualViewport;
     if (!viewport) {
       return;
     }
-    const update = () => setHeight(viewport.height);
+    const update = () => setRect(currentRect());
     viewport.addEventListener("resize", update);
     viewport.addEventListener("scroll", update);
     return () => {
@@ -21,5 +29,5 @@ export function useVisualViewportHeight(): number {
     };
   }, []);
 
-  return height;
+  return rect;
 }

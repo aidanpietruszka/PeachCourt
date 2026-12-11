@@ -1,7 +1,9 @@
 .game-chat {
+  position: fixed;
+  left: 0;
+  right: 0;
   display: flex;
   flex-direction: column;
-  height: 100dvh;
 }
 
 .game-chat__back-row {

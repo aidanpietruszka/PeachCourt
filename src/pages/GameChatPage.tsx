@@ -63,7 +63,7 @@ const GameChatPage: React.FC = () => {
   const chatDoc = useListenerError("game-chat");
   const bottomRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLIonContentElement>(null);
-  const viewportHeight = useVisualViewportHeight();
+  const { height: viewportHeight, offsetTop: viewportOffsetTop } = useVisualViewportHeight();
   const now = Date.now();
 
   const liveError = messagesError || chatDoc.errored;
@@ -172,7 +172,7 @@ const GameChatPage: React.FC = () => {
         <IonRefresher slot="fixed" onIonRefresh={(e) => { refresh(); void e.detail.complete(); }}>
           <IonRefresherContent />
         </IonRefresher>
-        <div className="game-chat" style={{ height: viewportHeight }}>
+        <div className="game-chat" style={{ height: viewportHeight, top: viewportOffsetTop }}>
           {liveError && <LiveErrorBanner message={CHAT_ERROR} />}
           <div className="game-chat__back-row">
             <button
