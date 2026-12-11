@@ -86,7 +86,7 @@ describe("buildUsersDirectory", () => {
       onboardingStatus: "Step 2 of 3",
       onboardingComplete: false,
       abGroup: "auto_on",
-      lastActiveAt: now - 3 * 3_600_000,
+      lastActiveAt: now - 24 * 3_600_000,
       isTeam: false,
     });
     expect(byUid["step3-user"]).toMatchObject({

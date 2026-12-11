@@ -116,9 +116,7 @@ export function buildUsersDirectory({
       ? authUser.lastSignInAt
       : null;
     const eventLastActive = lastEventByUid.get(raw.uid) ?? null;
-    const lastActiveAt = authLastSignIn === null && eventLastActive === null
-      ? null
-      : Math.max(authLastSignIn ?? -Infinity, eventLastActive ?? -Infinity);
+    const lastActiveAt = eventLastActive ?? authLastSignIn;
     const name = `${profile.firstName} ${profile.lastName}`.trim() || "Unknown player";
 
     return {
