@@ -109,7 +109,7 @@ const GameChatPage: React.FC = () => {
   }, [matchId, uid, messages]);
 
   useEffect(() => {
-    void contentRef.current?.scrollToBottom(0);
+    bottomRef.current?.scrollIntoView({ behavior: "auto" });
   }, [messages]);
 
   const handleSend = async () => {
@@ -168,7 +168,7 @@ const GameChatPage: React.FC = () => {
 
   return (
     <IonPage>
-      <IonContent ref={contentRef}>
+      <IonContent ref={contentRef} scrollY={false}>
         <IonRefresher slot="fixed" onIonRefresh={(e) => { refresh(); void e.detail.complete(); }}>
           <IonRefresherContent />
         </IonRefresher>
